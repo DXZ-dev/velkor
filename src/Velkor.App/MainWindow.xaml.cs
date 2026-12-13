@@ -13,6 +13,9 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         DataContext = _vm = vm;
+        // La versión sale del .exe (Directory.Build.props), nunca escrita a mano.
+        var v = typeof(MainWindow).Assembly.GetName().Version;
+        if (v is not null) VersionText.Text = $"v{v.Major}.{v.Minor}";
         StateChanged += (_, _) => Root.Margin = WindowState == WindowState.Maximized ? new Thickness(7) : new Thickness(0);
     }
 

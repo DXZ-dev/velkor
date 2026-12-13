@@ -22,7 +22,7 @@
                         <TextBlock Text="&#xE945;" Style="{StaticResource T.Icon}" FontSize="13" Foreground="{StaticResource B.OnAccent}" HorizontalAlignment="Center"/>
                     </Border>
                     <TextBlock Text="Velkor" Style="{StaticResource T.Strong}" Margin="10,0,0,0" VerticalAlignment="Center"/>
-                    <TextBlock Text="v0.1" Style="{StaticResource T.Caption}" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="VersionText" Text="v0.2" Style="{StaticResource T.Caption}" Margin="8,0,0,0" VerticalAlignment="Center"/>
                     <c:Chip Text="Modo prueba" Tone="Warn" Margin="12,0,0,0" Visibility="{Binding DryRun, Converter={StaticResource Vis}}"/>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right">

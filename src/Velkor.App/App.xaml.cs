@@ -17,6 +17,16 @@ public partial class App : Application
     {
         base.OnStartup(e);
 #if DEBUG
+        // Pruebas: datos en otra carpeta para no tocar los reales.
+        if (Environment.GetEnvironmentVariable("VELKOR_DATA") is { Length: > 0 } data) AppPaths.Root = data;
+#endif
+        if (e.Args.Contains("--uninstall"))
+        {
+            // El desinstalador ya cerró Velkor (AppMutex); aquí no se abre ninguna ventana.
+            Shutdown(UninstallCleanup.Run());
+            return;
+        }
+#if DEBUG
         // Capturas de prueba: datos aparte (modo prueba) y sin chocar con el Velkor que el usuario tenga abierto.
         bool shotMode = e.Args.Contains("--screenshot");
         if (shotMode) AppPaths.Root = Path.Combine(Path.GetTempPath(), "velkor-shots-data");
