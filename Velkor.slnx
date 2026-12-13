@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Velkor.App/Velkor.App.csproj" />
+    <Project Path="src/Velkor.Core/Velkor.Core.csproj" />
+    <Project Path="src/Velkor.Windows/Velkor.Windows.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Velkor.Tests/Velkor.Tests.csproj" />
+  </Folder>
+</Solution>
