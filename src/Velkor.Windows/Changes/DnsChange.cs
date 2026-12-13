@@ -56,14 +56,14 @@ public sealed class DnsChange(string primary, string? secondary, string name) : 
         return x.Length == 3 ? new DnsChange(x[0], x[1].Length == 0 ? null : x[1], x[2]) : null;
     }
 
-    private static void Restore(string family, string adapter, string saved)
+    internal static void Restore(string family, string adapter, string saved)
     {
         var servers = saved.Split([',', ' '], StringSplitOptions.RemoveEmptyEntries);
         if (servers.Length == 0) Netsh("interface", family, "set", "dnsservers", $"name={adapter}", "source=dhcp");
         else Set(family, adapter, servers);
     }
 
-    private static void Set(string family, string adapter, string[] servers)
+    internal static void Set(string family, string adapter, string[] servers)
     {
         Netsh("interface", family, "set", "dnsservers", $"name={adapter}", "static", servers[0], "primary", "validate=no");
         for (int i = 1; i < servers.Length; i++)
@@ -71,17 +71,17 @@ public sealed class DnsChange(string primary, string? secondary, string name) : 
     }
 
     /// <summary>IPv6 puede estar apagado en el adaptador (o quitado en Windows modificados): no es un error.</summary>
-    private static void TryV6(Action a)
+    internal static void TryV6(Action a)
     {
         try { a(); } catch (InvalidOperationException) { }
     }
 
-    private static void Netsh(params string[] args)
+    internal static void Netsh(params string[] args)
     {
         var r = CommandRunner.Run(Path.Combine(Environment.SystemDirectory, "netsh.exe"), args);
         if (r.ExitCode != 0) throw new InvalidOperationException($"netsh: {r.Output.Trim()}");
     }
 
-    private static void Flush() =>
+    internal static void Flush() =>
         CommandRunner.Run(Path.Combine(Environment.SystemDirectory, "ipconfig.exe"), ["/flushdns"]);
 }

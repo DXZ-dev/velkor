@@ -107,6 +107,7 @@ public sealed class ChangeFactory(HardwareInfo hardware) : IChangeFactory
         "bgpriority" => new BackgroundPriorityChange(),
         "standby" => new StandbyPurgeChange(),
         "overlay" => new OverlayChange(),
+        "adblock" => new AdBlockDnsChange(p),
         _ => null,
     };
 }

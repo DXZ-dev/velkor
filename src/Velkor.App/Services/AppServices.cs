@@ -70,9 +70,11 @@ public sealed class AppServices : IDisposable
         Monitor = new PingMonitor(pinger, TimeProvider.System);
         Recorder = new SessionRecorder(Sessions, TimeProvider.System);
         DnsMgr = new DnsManager(this);
+        AdBlock = new AdBlocker(this);
     }
 
     public DnsManager DnsMgr { get; }
+    public AdBlocker AdBlock { get; }
 
     /// <summary>Punto de restauración (como mucho uno al día, nada en modo prueba).</summary>
     public IBackupService Backup { get; }
@@ -85,6 +87,7 @@ public sealed class AppServices : IDisposable
         if (Settings.PersistentPower is { } p) ApplyPersistentPower(p);
 
         _locator.Start();
+        if (Settings.P.AdBlock) _ = Task.Run(() => AdBlock.EnableAsync(_cts.Token));
         Running.FirstGameStarted += OnFirstGameStarted;
         Running.LastGameExited += OnLastGameExited;
         _watcher = new ProcessWatcher(Os.HasWmiProcessTrace);
@@ -248,11 +251,13 @@ public sealed class AppServices : IDisposable
     public void Shutdown()
     {
         _cts.Cancel();
+        AdBlock.Disable(remember: false); // la DNS vuelve a como estaba; al abrir Velkor se enciende otra vez
         if (Orchestrator.IsActive) Orchestrator.Deactivate();
     }
 
     public void Dispose()
     {
+        AdBlock.Dispose();
         _watcher?.Dispose();
         _locator.Dispose();
         Meters.Dispose();

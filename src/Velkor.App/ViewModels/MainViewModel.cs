@@ -34,6 +34,7 @@ public sealed partial class MainViewModel : ObservableObject
             new("windows", "Windows", "\uEA18", true),
             new("red", "Red", "\uE701", true),
             new("dns", "DNS", "\uE774", true),
+            new("bloqueador", "Bloqueador", "\uE72E", true),
             new("diagnostico", "Diagnóstico", "\uE9D9", true),
             new("ajustes", "Ajustes", "\uE713", true),
         ];
@@ -78,6 +79,7 @@ public sealed partial class MainViewModel : ObservableObject
                 "windows" => new WindowsViewModel(this),
                 "limpieza" => new LimpiezaViewModel(this),
                 "diagnostico" => new DiagnosticoViewModel(this),
+                "bloqueador" => new BloqueadorViewModel(this),
                 _ => throw new ArgumentOutOfRangeException(nameof(key), key, "Sección desconocida"),
             };
             _views[key] = vm;

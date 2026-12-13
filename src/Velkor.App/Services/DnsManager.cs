@@ -22,7 +22,8 @@ public sealed class DnsManager(AppServices app)
 
     /// <summary>La DNS que Velkor dejó puesta, si hay una.</summary>
     public string? AppliedName =>
-        app.Journal.ActiveIn(Session).LastOrDefault() is { } r ? r.Params.Split('|').Last() : null;
+        app.AdBlock.Active ? app.Settings.P.AdBlockUpstream
+        : app.Journal.ActiveIn(Session).LastOrDefault() is { } r ? r.Params.Split('|').Last() : null;
 
     public DnsProvider Current() => DnsService.Current();
 
@@ -58,6 +59,14 @@ public sealed class DnsManager(AppServices app)
 
     private ApplyResult ApplyLocked(DnsProvider p)
     {
+        // Con el bloqueador encendido los adaptadores apuntan a Velkor: la DNS elegida pasa a ser la de subida.
+        if (app.AdBlock.Active)
+        {
+            app.AdBlock.SetUpstream(p);
+            app.SaveSettings(app.Settings with { Prefs = app.Settings.P with { DnsLastChange = $"{DateTime.Now:dd/MM HH:mm} → {p.Name}" } });
+            Changed?.Invoke();
+            return new ApplyResult(!app.Settings.DryRun, app.Settings.DryRun, null);
+        }
         // Si la DNS anterior de Velkor no se pudo quitar, no se encima otra: “Restaurar” perdería tu DNS original.
         var errors = app.Journal.RevertSession(Session);
         if (errors.Count > 0)
@@ -79,6 +88,7 @@ public sealed class DnsManager(AppServices app)
     public IReadOnlyList<string> Restore()
     {
         IReadOnlyList<string> errors;
+        if (app.AdBlock.Active) { app.AdBlock.SetUpstream(null); Changed?.Invoke(); return []; }
         lock (_applyGate) errors = app.Journal.RevertSession(Session);
         Changed?.Invoke();
         return errors;
@@ -96,7 +106,7 @@ public sealed class DnsManager(AppServices app)
                 try
                 {
                     var ranking = await BenchmarkAsync(10, includeNearby: false, ct);
-                    string currentName = AppliedName ?? Current().Name;
+                    string currentName = AppliedName ?? (app.AdBlock.Active ? "Tu proveedor" : Current().Name);
                     if (_policy.Evaluate(currentName, ranking, gameOpen: app.Running.Current is not null) is { } pick)
                         await ApplyAsync(pick);
                 }
