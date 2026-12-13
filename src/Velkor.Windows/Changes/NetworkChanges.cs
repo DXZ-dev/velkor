@@ -108,3 +108,15 @@ public sealed class FlushDnsChange : IChange
     public void Apply() => CommandRunner.Run(Path.Combine(Environment.SystemDirectory, "ipconfig.exe"), ["/flushdns"]);
     public void Revert(ChangeState before) { }
 }
+
+/// <summary>El indicador lo muestra la app mientras el juego está abierto; en Windows no se cambia nada.</summary>
+public sealed class OverlayChange : IChange
+{
+    public string Kind => "overlay";
+    public string Params => "";
+    public string Group => "Indicador";
+    public string Description => "Indicador de ping y FPS";
+    public ChangeState Capture() => new("");
+    public void Apply() { }
+    public void Revert(ChangeState before) { }
+}

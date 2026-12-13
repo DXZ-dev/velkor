@@ -18,7 +18,11 @@ public sealed class BackupService(bool hasSystemRestore) : IBackupService
         @"HKCU\Control Panel\Desktop",
         @"HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize",
         @"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects",
-        @"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile",
+        @"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved",
+        @"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved",
+        .. Velkor.Core.Tweaks.RegistryTweaks.All.SelectMany(t => t.Values)
+            .Select(v => v.Hive + "\\" + (v.Path.Contains("{iface}") ? v.Path[..v.Path.IndexOf("\\{iface}")] : v.Path))
+            .Distinct(StringComparer.OrdinalIgnoreCase),
     ];
 
     private const int RestoreModifySettings = 12;

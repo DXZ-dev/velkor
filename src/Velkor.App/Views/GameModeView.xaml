@@ -89,8 +89,8 @@
                     </DockPanel>
                     <DockPanel Style="{StaticResource OptRow}">
                         <CheckBox DockPanel.Dock="Right" Style="{StaticResource Toggle}" IsChecked="{Binding OptimizeNetwork}"/>
-                        <StackPanel><TextBlock Text="Ajustes de red de Windows" Style="{StaticResource T.Strong}"/>
-                            <TextBlock Text="Llega en la próxima versión" Style="{StaticResource T.Caption}"/></StackPanel>
+                        <StackPanel><TextBlock Text="Ajustes de red para juegos" Style="{StaticResource T.Strong}"/>
+                            <TextBlock Text="Prioridad del tráfico del juego, Wi-Fi sin escaneos y caché DNS limpia; se deshace al cerrar el juego" Style="{StaticResource T.Caption}"/></StackPanel>
                     </DockPanel>
                     <DockPanel Style="{StaticResource OptRow}">
                         <CheckBox DockPanel.Dock="Right" Style="{StaticResource Toggle}" IsChecked="{Binding CloseBackgroundApps}"/>

@@ -45,6 +45,8 @@ public partial class App : Application
         var window = new MainWindow(main);
         MainWindow = window;
         _tray = new TrayIcon(window, main, ExitApp);
+        _overlay = new OverlayManager(_services, (t, m) => _tray?.Notify(t, m));
+        _overlay.Refresh();
         bool minimized = e.Args.Contains("--minimized");
         if (!minimized) window.Show();
 #if DEBUG
@@ -54,11 +56,15 @@ public partial class App : Application
     }
 
     private int _exiting;
+    private OverlayManager? _overlay;
+
+    public void RefreshOverlay() => _overlay?.Refresh();
 
     public void ExitApp()
     {
         if (Interlocked.Exchange(ref _exiting, 1) == 1) return;
         RevertQuietly();
+        _overlay?.Dispose();
         _tray?.Dispose();
         _services?.Dispose();
         Shutdown();

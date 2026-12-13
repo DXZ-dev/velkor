@@ -20,6 +20,15 @@ internal static class DebugScreenshot
         int wait = int.TryParse(Environment.GetEnvironmentVariable("VELKOR_SHOT_WAIT"), out var w) ? w : 800;
         foreach (var key in keys)
         {
+            if (key == "overlay")
+            {
+                var ov = new Views.OverlayWindow();
+                ov.Show(); ov.Update(23, 0, 144); ov.Place("ArribaDer");
+                await Task.Delay(500);
+                Save(ov, Path.Combine(folder, "overlay.png"));
+                ov.Close();
+                continue;
+            }
             vm.Navigate(key);
             if (vm.CurrentView is DiagnosticoViewModel d) await d.RunCommand.ExecuteAsync(null);
             await Task.Delay(wait);

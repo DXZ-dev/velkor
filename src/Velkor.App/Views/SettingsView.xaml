@@ -1,27 +1,171 @@
 <UserControl x:Class="Velkor.App.Views.SettingsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <StackPanel>
-        <TextBlock Text="Ajustes" Style="{StaticResource T.Display}"/>
-        <TextBlock Text="Cómo se comporta Velkor en tu PC" Style="{StaticResource T.Body2}"/>
-        <Border Style="{StaticResource Card}" Margin="0,18,0,0">
-            <DockPanel>
-                <CheckBox DockPanel.Dock="Right" Style="{StaticResource Toggle}" IsChecked="{Binding DryRun}" VerticalAlignment="Center"/>
-                <Border Width="44" Height="44" CornerRadius="12" Background="{StaticResource B.TintWarn}" Margin="0,0,14,0">
-                    <TextBlock Text="&#xE7BA;" Style="{StaticResource T.Icon}" FontSize="20" Foreground="{StaticResource B.Warn}" HorizontalAlignment="Center"/>
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:Velkor.App.Controls"
+             x:Name="Root">
+    <UserControl.Resources>
+        <Style x:Key="Seg" TargetType="RadioButton">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="bd" CornerRadius="8" Padding="10,5" Background="Transparent">
+                            <TextBlock x:Name="tx" Text="{TemplateBinding Content}" Style="{StaticResource T.Caption}" Foreground="{StaticResource B.Text2}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="{StaticResource B.Accent}"/>
+                                <Setter TargetName="tx" Property="Foreground" Value="{StaticResource B.OnAccent}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="Row" TargetType="DockPanel">
+            <Setter Property="Margin" Value="0,9"/>
+        </Style>
+    </UserControl.Resources>
+    <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,14">
+            <TextBlock Text="Ajustes" Style="{StaticResource T.Display}"/>
+            <TextBlock Text="Cómo se comporta Velkor en tu PC" Style="{StaticResource T.Body2}"/>
+        </StackPanel>
+        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Message}" Style="{StaticResource T.Body2}" Foreground="{StaticResource B.Accent}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition/>
+                <ColumnDefinition/>
+            </Grid.ColumnDefinitions>
+            <!-- Columna izquierda -->
+            <StackPanel Margin="0,0,12,0">
+                <Border Style="{StaticResource Card}" Padding="16,10">
+                    <StackPanel>
+                        <TextBlock Text="General" Style="{StaticResource T.Title}" Margin="0,2,0,2"/>
+                        <DockPanel Style="{StaticResource Row}">
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Toggle}" IsChecked="{Binding StartWithWindows}"/>
+                            <StackPanel><TextBlock Text="Iniciar con Windows" Style="{StaticResource T.Strong}"/>
+                                <TextBlock Text="Se abre minimizado, listo para tus juegos" Style="{StaticResource T.Caption}"/></StackPanel>
+                        </DockPanel>
+                        <Border Style="{StaticResource RowSep}"/>
+                        <DockPanel Style="{StaticResource Row}">
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Toggle}" IsChecked="{Binding CloseToTray}"/>
+                            <StackPanel><TextBlock Text="Al cerrar, quedarse en la bandeja" Style="{StaticResource T.Strong}"/>
+                                <TextBlock Text="Así el Modo Juego se activa solo al abrir un juego" Style="{StaticResource T.Caption}"/></StackPanel>
+                        </DockPanel>
+                        <Border Style="{StaticResource RowSep}"/>
+                        <DockPanel Style="{StaticResource Row}">
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Toggle}" IsChecked="{Binding NotifySpikes}"/>
+                            <StackPanel><TextBlock Text="Avisarme de picos de lag" Style="{StaticResource T.Strong}"/>
+                                <TextBlock Text="Un aviso de Windows si el ping se dispara mientras juegas" Style="{StaticResource T.Caption}"/></StackPanel>
+                        </DockPanel>
+                    </StackPanel>
                 </Border>
-                <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="Modo prueba" Style="{StaticResource T.Title}"/>
-                    <TextBlock Text="Velkor hace el diagnóstico y te dice qué cambiaría, pero no toca nada de Windows. Apágalo para aplicar las mejoras de verdad."
-                               Style="{StaticResource T.Body2}" TextWrapping="Wrap"/>
-                </StackPanel>
-            </DockPanel>
-        </Border>
-        <Border Style="{StaticResource Card}" Margin="0,14,0,0">
-            <StackPanel Orientation="Horizontal">
-                <TextBlock Text="&#xE823;" Style="{StaticResource T.Icon}" FontSize="20" Foreground="{StaticResource B.Blue}" Margin="0,0,14,0"/>
-                <TextBlock Text="Inicio con Windows, idioma y notificaciones llegan en la próxima versión de Velkor." Style="{StaticResource T.Body2}" VerticalAlignment="Center"/>
+                <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,12,0,0">
+                    <StackPanel>
+                        <DockPanel>
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Toggle}" IsChecked="{Binding Overlay}" VerticalAlignment="Center"/>
+                            <StackPanel>
+                                <TextBlock Text="Indicador en el juego" Style="{StaticResource T.Title}"/>
+                                <TextBlock Text="Ping, pérdida y FPS encima del juego. No toca el juego." Style="{StaticResource T.Caption}"/>
+                            </StackPanel>
+                        </DockPanel>
+                        <Border Background="#0C1712" CornerRadius="10" Height="62" Margin="0,12,0,10">
+                            <Border Background="#D906120D" BorderBrush="{StaticResource B.Accent}" BorderThickness="1.5" CornerRadius="14" Padding="10,4"
+                                    HorizontalAlignment="Right" VerticalAlignment="Top" Margin="10">
+                                <StackPanel Orientation="Horizontal" TextElement.FontFamily="{StaticResource F.Mono}" TextElement.FontSize="12">
+                                    <TextBlock Text="ping ms" Foreground="{StaticResource B.Accent}"/>
+                                    <TextBlock Text="pérdida %" Foreground="{StaticResource B.Text}" Margin="10,0,0,0"/>
+                                    <TextBlock Text="FPS" Foreground="{StaticResource B.Text}" Margin="10,0,0,0"/>
+                                </StackPanel>
+                            </Border>
+                        </Border>
+                        <DockPanel>
+                            <Border DockPanel.Dock="Right" Background="{StaticResource B.Surface2}" CornerRadius="8" Padding="3">
+                                <StackPanel Orientation="Horizontal">
+                                    <RadioButton Style="{StaticResource Seg}" Content="Arriba izq." GroupName="pos" Command="{Binding SetPositionCommand}" CommandParameter="ArribaIzq"
+                                                 IsChecked="{Binding OverlayPosition, Converter={StaticResource EqBool}, ConverterParameter=ArribaIzq, Mode=OneWay}"/>
+                                    <RadioButton Style="{StaticResource Seg}" Content="Arriba der." GroupName="pos" Command="{Binding SetPositionCommand}" CommandParameter="ArribaDer"
+                                                 IsChecked="{Binding OverlayPosition, Converter={StaticResource EqBool}, ConverterParameter=ArribaDer, Mode=OneWay}"/>
+                                    <RadioButton Style="{StaticResource Seg}" Content="Abajo der." GroupName="pos" Command="{Binding SetPositionCommand}" CommandParameter="AbajoDer"
+                                                 IsChecked="{Binding OverlayPosition, Converter={StaticResource EqBool}, ConverterParameter=AbajoDer, Mode=OneWay}"/>
+                                </StackPanel>
+                            </Border>
+                            <TextBlock Text="Posición" Style="{StaticResource T.Body2}" VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <DockPanel Margin="0,10,0,0">
+                            <Border DockPanel.Dock="Right" Background="{StaticResource B.Surface2}" CornerRadius="6" Padding="8,3">
+                                <TextBlock Text="Ctrl + Shift + L" Style="{StaticResource T.Mono}" FontSize="12"/>
+                            </Border>
+                            <TextBlock Text="Ocultar o mostrar mientras juegas" Style="{StaticResource T.Body2}" VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <TextBlock Text="Los FPS salen en juegos DirectX (Fortnite, Warzone…). En Vulkan u OpenGL verás “—”."
+                                   Style="{StaticResource T.Caption}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                    </StackPanel>
+                </Border>
             </StackPanel>
-        </Border>
-    </StackPanel>
+
+            <!-- Columna derecha -->
+            <DockPanel Grid.Column="1">
+                <Border DockPanel.Dock="Top" Style="{StaticResource Card}" Padding="16,10">
+                    <DockPanel>
+                        <CheckBox DockPanel.Dock="Right" Style="{StaticResource Toggle}" IsChecked="{Binding DryRun}" VerticalAlignment="Center"/>
+                        <Border Width="36" Height="36" CornerRadius="10" Background="{StaticResource B.TintWarn}" Margin="0,0,12,0">
+                            <TextBlock Text="&#xE7BA;" Style="{StaticResource T.Icon}" FontSize="16" Foreground="{StaticResource B.Warn}" HorizontalAlignment="Center"/>
+                        </Border>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="Modo prueba" Style="{StaticResource T.Strong}"/>
+                            <TextBlock Text="Te dice qué cambiaría, pero no toca Windows" Style="{StaticResource T.Caption}"/>
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+                <Border DockPanel.Dock="Bottom" Style="{StaticResource Card}" Padding="16,12" Margin="0,12,0,0">
+                    <StackPanel>
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Style="{StaticResource Btn.Danger}" Content="Deshacer todo" Command="{Binding UndoEverythingCommand}" Padding="14,6"/>
+                            <StackPanel>
+                                <TextBlock Text="Deshacer todos los cambios de Velkor" Style="{StaticResource T.Strong}"/>
+                                <TextBlock Text="Windows queda como estaba antes de instalarlo" Style="{StaticResource T.Caption}"/>
+                            </StackPanel>
+                        </DockPanel>
+                        <Border Style="{StaticResource RowSep}" Margin="0,10"/>
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Style="{StaticResource Btn.Secondary}" Content="Exportar informe" Command="{Binding ExportReportCommand}" Padding="14,6"/>
+                            <TextBlock Text="{Binding About}" Style="{StaticResource T.Caption}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                        </DockPanel>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,12,0,0">
+                    <DockPanel>
+                        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                            <Button DockPanel.Dock="Right" Style="{StaticResource Btn.Secondary}" Content="+ Crear copia ahora" Command="{Binding CreateBackupCommand}"
+                                    IsEnabled="{Binding Busy, Converter={StaticResource Not}}" Padding="12,5"/>
+                            <TextBlock Text="Copias de seguridad" Style="{StaticResource T.Title}" VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <TextBlock DockPanel.Dock="Top" Text="{Binding BackupsEmpty}" Style="{StaticResource T.Caption}" TextWrapping="Wrap"/>
+                        <ScrollViewer>
+                            <ItemsControl ItemsSource="{Binding Backups}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource RowSep}">
+                                            <DockPanel Margin="0,6,6,6">
+                                                <Button DockPanel.Dock="Right" Style="{StaticResource Btn.Secondary}" Content="Restaurar" Padding="10,4"
+                                                        Command="{Binding DataContext.RestoreCommand, ElementName=Root}" CommandParameter="{Binding}"/>
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding Title}" Style="{StaticResource T.Strong}" TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Style="{StaticResource T.Caption}">
+                                                        <Run Text="{Binding When, Mode=OneWay}"/><Run Text=" · "/><Run Text="{Binding KindText, Mode=OneWay}"/>
+                                                    </TextBlock>
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </DockPanel>
+                </Border>
+            </DockPanel>
+        </Grid>
+    </DockPanel>
 </UserControl>

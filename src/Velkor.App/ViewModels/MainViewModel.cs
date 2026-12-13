@@ -71,7 +71,7 @@ public sealed partial class MainViewModel : ObservableObject
                 "windows" => new WindowsViewModel(this),
                 "limpieza" => new LimpiezaViewModel(this),
                 "diagnostico" => new DiagnosticoViewModel(this),
-                _ => new PlaceholderViewModel(entry.Title),
+                _ => throw new ArgumentOutOfRangeException(nameof(key), key, "Sección desconocida"),
             };
             _views[key] = vm;
         }
@@ -92,9 +92,4 @@ public sealed partial class MainViewModel : ObservableObject
         }
         RefreshFooter();
     }
-}
-
-public sealed record PlaceholderViewModel(string Title)
-{
-    public string Text => "Esta sección llega en la próxima versión de Velkor.";
 }

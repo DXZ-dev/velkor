@@ -30,6 +30,8 @@ public sealed class TrayIcon : IDisposable
         _icon.DoubleClick += (_, _) => Show(window);
     }
 
+    public void Notify(string title, string text) => _icon.ShowBalloonTip(5000, title, text, Forms.ToolTipIcon.Info);
+
     private static void Show(Window w)
     {
         w.Show();

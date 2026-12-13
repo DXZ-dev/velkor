@@ -85,10 +85,10 @@
                         <TextBlock Text="Navegadores y similares. Discord nunca se cierra" Style="{StaticResource T.Caption}"/></StackPanel></DockPanel>
                 <DockPanel Style="{StaticResource Opt}"><CheckBox DockPanel.Dock="Right" Style="{StaticResource Toggle}" IsChecked="{Binding OptimizeNetwork}"/>
                     <StackPanel><TextBlock Text="Optimizar red para juegos" Style="{StaticResource T.Strong}"/>
-                        <TextBlock Text="Llega en la próxima versión" Style="{StaticResource T.Caption}"/></StackPanel></DockPanel>
+                        <TextBlock Text="Prioridad del tráfico del juego, Wi-Fi sin escaneos, caché DNS limpia" Style="{StaticResource T.Caption}"/></StackPanel></DockPanel>
                 <DockPanel Style="{StaticResource Opt}"><CheckBox DockPanel.Dock="Right" Style="{StaticResource Toggle}" IsChecked="{Binding AutoDns}"/>
                     <StackPanel><TextBlock Text="DNS automática" Style="{StaticResource T.Strong}"/>
-                        <TextBlock Text="Llega en la próxima versión" Style="{StaticResource T.Caption}"/></StackPanel></DockPanel>
+                        <TextBlock Text="Cambia a la DNS más rápida, nunca con el juego abierto" Style="{StaticResource T.Caption}"/></StackPanel></DockPanel>
 
                 <Border Background="{StaticResource B.TintBlue}" CornerRadius="10" Padding="12,10" Margin="0,12,0,0">
                     <DockPanel>

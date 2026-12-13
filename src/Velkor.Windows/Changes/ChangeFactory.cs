@@ -7,8 +7,6 @@ namespace Velkor.Windows.Changes;
 
 public sealed class ChangeFactory(HardwareInfo hardware) : IChangeFactory
 {
-    public const string NextVersion = "llega en la próxima versión de Velkor";
-
     public IReadOnlyList<PlannedChange> Build(GameModeContext ctx)
     {
         var s = ctx.Settings;
@@ -83,7 +81,7 @@ public sealed class ChangeFactory(HardwareInfo hardware) : IChangeFactory
                 list.Add(PlannedChange.Of(new WifiScanChange(wifi), "Búsqueda de redes Wi-Fi en pausa"));
         }
         if (s.AutoDns) list.Add(PlannedChange.Skip("DNS automática", "se cambia sola en la sección DNS, nunca con el juego abierto"));
-        if (s.Overlay) list.Add(PlannedChange.Skip("Indicador de ping y FPS", NextVersion));
+        if (s.Overlay) list.Add(PlannedChange.Of(new OverlayChange(), "Indicador de ping y FPS encima del juego (Ctrl+Shift+L lo oculta)"));
         return list;
     }
 
@@ -108,6 +106,7 @@ public sealed class ChangeFactory(HardwareInfo hardware) : IChangeFactory
         "hibernate" => new HibernateChange(),
         "bgpriority" => new BackgroundPriorityChange(),
         "standby" => new StandbyPurgeChange(),
+        "overlay" => new OverlayChange(),
         _ => null,
     };
 }

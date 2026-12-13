@@ -37,10 +37,11 @@ public partial class MainWindow : Window
         WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
     private void Close_Click(object sender, RoutedEventArgs e) => Close();
 
-    /// <summary>Cerrar la ventana la deja en la bandeja; para salir del todo, menú de la bandeja.</summary>
+    /// <summary>Cerrar la ventana la deja en la bandeja (si así está en Ajustes); si no, sale y deshace el Modo Juego.</summary>
     protected override void OnClosing(CancelEventArgs e)
     {
         e.Cancel = true;
-        Hide();
+        if (((ViewModels.MainViewModel)DataContext).Services.Settings.P.CloseToTray) Hide();
+        else ((App)Application.Current).ExitApp();
     }
 }
