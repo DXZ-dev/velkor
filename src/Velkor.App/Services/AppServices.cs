@@ -60,7 +60,7 @@ public sealed class AppServices : IDisposable
         Journal = new ChangeJournal(new JsonJournalStore(), Settings.DryRun, ChangeFactory.Rehydrate);
         var pinger = new IcmpTcpPinger();
         _pinger = pinger;
-        var backup = new DryRunAwareBackup(
+        var backup = Backup = new DryRunAwareBackup(
             new ThrottledBackup(new BackupService(Os.HasSystemRestore), new FileBackupStamp(), TimeProvider.System),
             () => Journal.DryRun);
         Orchestrator = new GameModeOrchestrator(Journal, backup, new ActivationProbe(Hardware, Profile, pinger, _locator), new ChangeFactory(Hardware));
@@ -70,6 +70,11 @@ public sealed class AppServices : IDisposable
     }
 
     public DnsManager DnsMgr { get; }
+
+    /// <summary>Punto de restauración (como mucho uno al día, nada en modo prueba).</summary>
+    public IBackupService Backup { get; }
+
+    public DateTimeOffset? LastBackup => new FileBackupStamp().Last;
 
     public void Start()
     {

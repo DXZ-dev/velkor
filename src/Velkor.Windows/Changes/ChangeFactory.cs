@@ -96,6 +96,10 @@ public sealed class ChangeFactory(HardwareInfo hardware) : IChangeFactory
         "qos" => new GameQosChange(p),
         "wifiscan" => new WifiScanChange(p),
         "flushdns" => new FlushDnsChange(),
+        "appx" => new AppxRemoveChange(p),
+        "startup" => StartupDisableChange.FromParams(p),
+        "service" => new ServiceManualChange(p),
+        "hibernate" => new HibernateChange(),
         _ => null,
     };
 }

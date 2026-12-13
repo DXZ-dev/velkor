@@ -1,0 +1,95 @@
+<UserControl x:Class="Velkor.App.Views.WindowsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:Velkor.App.Controls">
+    <UserControl.Resources>
+        <DataTemplate x:Key="ToggleRow">
+            <Border Style="{StaticResource RowSep}">
+                <DockPanel Margin="0,7" IsEnabled="{Binding Available}">
+                    <CheckBox DockPanel.Dock="Right" Style="{StaticResource Toggle}" IsChecked="{Binding IsOn}" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                    <StackPanel>
+                        <TextBlock Text="{Binding Title}" Style="{StaticResource T.Strong}"/>
+                        <TextBlock Text="{Binding Detail}" Style="{StaticResource T.Caption}" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+    <DockPanel>
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Style="{StaticResource Btn.Secondary}" Content="Deshacer todo" Command="{Binding UndoAllCommand}" Margin="0,0,10,0" IsEnabled="{Binding HasChanges}"/>
+                <Button Style="{StaticResource Btn.Primary}" Content="Optimizar todo (recomendado)" Command="{Binding OptimizeAllCommand}"
+                        IsEnabled="{Binding IsBusy, Converter={StaticResource Not}}"/>
+            </StackPanel>
+            <StackPanel>
+                <TextBlock Text="Optimizar Windows" Style="{StaticResource T.Display}"/>
+                <TextBlock Text="Quita bloatware, telemetría y ajustes que frenan tu PC, sin dañar el sistema" Style="{StaticResource T.Body2}"/>
+            </StackPanel>
+        </DockPanel>
+
+        <Border DockPanel.Dock="Top" Background="{StaticResource B.TintAccent}" BorderBrush="{StaticResource B.Accent}" BorderThickness="1" CornerRadius="12" Padding="14,10" Margin="0,0,0,12">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Style="{StaticResource Btn.Secondary}" Content="Ver copias" Command="{Binding ShowBackupsCommand}" VerticalAlignment="Center"/>
+                <Border Width="34" Height="34" CornerRadius="9" Background="{StaticResource B.Surface}" Margin="0,0,12,0">
+                    <TextBlock Text="&#xEA18;" Style="{StaticResource T.Icon}" Foreground="{StaticResource B.Accent}" HorizontalAlignment="Center"/>
+                </Border>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="Antes de cambiar nada se crea un punto de restauración y se guarda cada valor anterior" Style="{StaticResource T.Strong}"/>
+                    <TextBlock Text="{Binding BackupText}" Style="{StaticResource T.Caption}"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Message}" Style="{StaticResource T.Body2}" Foreground="{StaticResource B.Accent}" TextWrapping="Wrap" Margin="0,10,0,0"/>
+
+        <UniformGrid Columns="3" Margin="0,0,-12,0">
+            <Border Style="{StaticResource Card}" Margin="0,0,12,0">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="Bloatware" Style="{StaticResource T.Title}"/>
+                    <TextBlock DockPanel.Dock="Top" Text="Apps preinstaladas que se pueden quitar sin riesgo" Style="{StaticResource T.Caption}" Margin="0,2,0,8" TextWrapping="Wrap"/>
+                    <TextBlock DockPanel.Dock="Bottom" Text="Nunca se quitan: Tienda, Fotos, Calculadora, Edge ni drivers." Style="{StaticResource T.Caption}" Foreground="{StaticResource B.Accent}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                    <Grid>
+                        <TextBlock Text="Buscando apps instaladas…" Style="{StaticResource T.Caption}" Visibility="{Binding BloatLoading, Converter={StaticResource Vis}}"/>
+                        <ScrollViewer>
+                            <ItemsControl ItemsSource="{Binding Bloat}" IsEnabled="{Binding IsBusy, Converter={StaticResource Not}}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource RowSep}">
+                                            <DockPanel Margin="0,6,6,6">
+                                                <CheckBox Style="{StaticResource Check}" IsChecked="{Binding IsChecked}" VerticalAlignment="Center" Margin="0,0,10,0"
+                                                          IsEnabled="{Binding Removed, Converter={StaticResource Not}}"/>
+                                                <c:Chip DockPanel.Dock="Right" Text="Quitada" Tone="Neutral" Visibility="{Binding Removed, Converter={StaticResource Vis}}"/>
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding SizeText}" Style="{StaticResource T.Mono}" FontSize="11" VerticalAlignment="Center" Margin="6,0"/>
+                                                <StackPanel VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding Title}" Style="{StaticResource T.Body}" TextTrimming="CharacterEllipsis"/>
+                                                    <c:Chip Text="{Binding Note}" Tone="Warn" HorizontalAlignment="Left" Margin="0,4,0,0" Visibility="{Binding HasNote, Converter={StaticResource Vis}}"/>
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Grid>
+                </DockPanel>
+            </Border>
+            <Border Style="{StaticResource Card}" Margin="0,0,12,0">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="Privacidad y telemetría" Style="{StaticResource T.Title}"/>
+                    <TextBlock DockPanel.Dock="Top" Text="Lo que Windows envía y te muestra" Style="{StaticResource T.Caption}" Margin="0,2,0,8"/>
+                    <TextBlock DockPanel.Dock="Bottom" Text="Todo se puede volver a activar con un clic." Style="{StaticResource T.Caption}" Foreground="{StaticResource B.Accent}" Margin="0,8,0,0"/>
+                    <ItemsControl ItemsSource="{Binding Privacy}" ItemTemplate="{StaticResource ToggleRow}" IsEnabled="{Binding IsBusy, Converter={StaticResource Not}}"/>
+                </DockPanel>
+            </Border>
+            <Border Style="{StaticResource Card}" Margin="0,0,12,0">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="Ajustes del sistema" Style="{StaticResource T.Title}"/>
+                    <TextBlock DockPanel.Dock="Top" Text="Cosas que gastan recursos sin que lo notes" Style="{StaticResource T.Caption}" Margin="0,2,0,8"/>
+                    <TextBlock DockPanel.Dock="Bottom" Text="Los servicios nunca se borran, solo se ponen en manual." Style="{StaticResource T.Caption}" Foreground="{StaticResource B.Accent}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                    <ItemsControl ItemsSource="{Binding SystemItems}" ItemTemplate="{StaticResource ToggleRow}" IsEnabled="{Binding IsBusy, Converter={StaticResource Not}}"/>
+                </DockPanel>
+            </Border>
+        </UniformGrid>
+    </DockPanel>
+</UserControl>

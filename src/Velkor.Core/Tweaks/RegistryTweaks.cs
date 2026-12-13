@@ -45,7 +45,8 @@ public static class RegistryTweaks
 
         // Sistema
         new("bg-apps", "Apps en segundo plano", "No corren si no las abres",
-            [D("HKCU", @"Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications", "GlobalUserDisabled", 1)]),
+            [D("HKCU", @"Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications", "GlobalUserDisabled", 1),
+             D("HKCU", @"Software\Microsoft\Windows\CurrentVersion\Search", "BackgroundAppGlobalToggle", 0)]),
         new("do-p2p", "Compartir actualizaciones", "No sube datos a otras PCs",
             [D("HKLM", @"SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization", "DODownloadMode", 0)]),
     ];
