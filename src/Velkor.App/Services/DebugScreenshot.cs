@@ -21,6 +21,7 @@ internal static class DebugScreenshot
         foreach (var key in keys)
         {
             vm.Navigate(key);
+            if (vm.CurrentView is DiagnosticoViewModel d) await d.RunCommand.ExecuteAsync(null);
             await Task.Delay(wait);
             Save(window, Path.Combine(folder, key + ".png"));
         }
