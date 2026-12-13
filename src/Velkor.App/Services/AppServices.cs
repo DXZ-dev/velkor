@@ -101,7 +101,7 @@ public sealed class AppServices : IDisposable
         };
         _ = Monitor.RunAsync(PingTarget, _cts.Token);
 
-        _ = DnsMgr.RunAutoAsync(_cts.Token);
+        _ = Task.Run(() => DnsMgr.RunAutoAsync(_cts.Token)); // fuera de la ventana: netsh no la congela
 
         _ = Task.Run(() =>
         {

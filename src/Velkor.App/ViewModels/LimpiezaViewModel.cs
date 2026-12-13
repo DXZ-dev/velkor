@@ -123,7 +123,8 @@ public sealed partial class LimpiezaViewModel : ObservableObject
             Application.Current?.Dispatcher.Invoke(() =>
             {
                 i.Bytes = s.Bytes;
-                i.SizeText = s.Bytes < 0 ? "al limpiar" : CleanupCatalog.Human(s.Bytes);
+                i.SizeText = s.Bytes == CleanupEngine.Unknown ? "—" : s.Bytes < 0 ? "al limpiar" : CleanupCatalog.Human(s.Bytes);
+                if (s.Bytes == CleanupEngine.Unknown) i.IsChecked = false; // sin medida no se limpia por defecto
             });
         }));
         IsBusy = false;

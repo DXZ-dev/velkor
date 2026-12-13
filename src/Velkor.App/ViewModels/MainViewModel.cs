@@ -14,6 +14,13 @@ public sealed partial class MainViewModel : ObservableObject
 {
     private readonly Dictionary<string, object> _views = new();
 
+    /// <summary>Tras deshacer todo o cambiar el Modo prueba: las pantallas se vuelven a crear con el estado real.</summary>
+    public void ResetViews()
+    {
+        string? current = _views.FirstOrDefault(kv => kv.Value == CurrentView).Key;
+        foreach (var key in _views.Keys.Where(k => k != current).ToList()) _views.Remove(key);
+    }
+
     public MainViewModel(AppServices services)
     {
         Services = services;

@@ -168,3 +168,64 @@ public class PrefsTests
         Assert.True(loaded.P.CloseToTray);
     }
 }
+
+public class FinalReviewFixTests
+{
+    [Fact]
+    public void DryRun_RevertSession_NeverTouchesRealChanges()
+    {
+        var log = new List<string>();
+        var j = new ChangeJournal(new InMemoryJournalStore(), false, (_, _) => null);
+        var real = new FakeChange("dns", log);
+        j.Apply(real, "persistente:dns");
+        j.DryRun = true;
+        var errors = j.RevertSession("persistente:dns");
+        Assert.Empty(errors);
+        Assert.True(real.Applied);
+        Assert.DoesNotContain("revert dns", log);
+        Assert.Single(j.ActiveIn("persistente:dns"));
+    }
+
+    [Fact]
+    public void DryRun_RevertAllAndKind_OnlyClearSimulated()
+    {
+        var j = new ChangeJournal(new InMemoryJournalStore(), false, (_, _) => null);
+        var real = new FakeChange("a");
+        j.Apply(real, "s");
+        j.DryRun = true;
+        j.Apply(new FakeChange("b"), "s");
+        j.RevertKind("s", "fake");
+        j.RevertAll();
+        Assert.True(real.Applied);
+        Assert.Equal("a", Assert.Single(j.ActiveIn("s")).Params);
+    }
+
+    [Fact]
+    public void Startup_StillRevertsRealLeftovers_EvenInDryRun()
+    {
+        var store = new InMemoryJournalStore();
+        var real = new FakeChange("a");
+        new ChangeJournal(store, false, (_, _) => null).Apply(real, "juego-1");
+        var j2 = new ChangeJournal(store, true, (_, _) => real);
+        Assert.Equal(1, j2.RevertPendingOnStartup(ChangeJournal.IsPersistentSession));
+        Assert.False(real.Applied);
+    }
+
+    [Fact]
+    public void DiscardSimulated_ClearsOnlySimulated()
+    {
+        var j = new ChangeJournal(new InMemoryJournalStore(), false, (_, _) => null);
+        j.Apply(new FakeChange("real"), "persistente:windows");
+        j.DryRun = true;
+        j.Apply(new FakeChange("sim"), "persistente:windows");
+        Assert.Equal(1, j.DiscardSimulated());
+        Assert.Equal("real", Assert.Single(j.ActiveIn("persistente:windows")).Params);
+    }
+
+    [Fact]
+    public void TempCleanup_SkipsRecentFiles()
+    {
+        foreach (var id in new[] { "user-temp", "win-temp", "wu-download" })
+            Assert.True(Velkor.Core.Cleanup.CleanupCatalog.Items.Single(i => i.Id == id).MinAgeHours >= 24, id);
+    }
+}

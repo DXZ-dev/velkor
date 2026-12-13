@@ -10,8 +10,9 @@ public enum CleanMethod { Folders, RecycleBin, Dism, OldDrivers, WindowsOld, Del
 
 /// <param name="Paths">Carpetas (con variables de entorno). Se borra lo de dentro, nunca la carpeta.</param>
 /// <param name="Pattern">Solo archivos con este patrón (p. ej. thumbcache_*.db).</param>
+/// <param name="MinAgeHours">Solo archivos sin tocar en estas horas (un instalador o Windows Update pueden estar usándolos).</param>
 public sealed record CleanItem(string Id, string Group, string Title, string Detail, CleanSafety Safety, CleanMethod Method,
-    IReadOnlyList<string> Paths, string Pattern = "*")
+    IReadOnlyList<string> Paths, string Pattern = "*", int MinAgeHours = 0)
 {
     public bool DefaultOn => Safety == CleanSafety.Seguro;
 }
@@ -26,14 +27,14 @@ public static class CleanupCatalog
 
     public static readonly IReadOnlyList<CleanItem> Items =
     [
-        new("user-temp", Temp, "Temporales de tu usuario", "%TEMP%", CleanSafety.Seguro, CleanMethod.Folders, [@"%TEMP%"]),
-        new("win-temp", Temp, "Temporales de Windows", @"Windows\Temp", CleanSafety.Seguro, CleanMethod.Folders, [@"%WINDIR%\Temp"]),
+        new("user-temp", Temp, "Temporales de tu usuario", "%TEMP%", CleanSafety.Seguro, CleanMethod.Folders, [@"%TEMP%"], MinAgeHours: 24),
+        new("win-temp", Temp, "Temporales de Windows", @"Windows\Temp", CleanSafety.Seguro, CleanMethod.Folders, [@"%WINDIR%\Temp"], MinAgeHours: 24),
         new("thumbs", Temp, "Miniaturas", "se vuelven a crear solas", CleanSafety.Seguro, CleanMethod.Folders,
             [@"%LOCALAPPDATA%\Microsoft\Windows\Explorer"], "thumbcache_*.db"),
         new("recycle", Temp, "Papelera de reciclaje", "lo que ya mandaste a la papelera", CleanSafety.Seguro, CleanMethod.RecycleBin, []),
 
         new("wu-download", Updates, "Descargas ya instaladas", @"SoftwareDistribution\Download", CleanSafety.Seguro, CleanMethod.Folders,
-            [@"%WINDIR%\SoftwareDistribution\Download"]),
+            [@"%WINDIR%\SoftwareDistribution\Download"], MinAgeHours: 72),
         new("winsxs", Updates, "Componentes reemplazados", "WinSxS · con la limpieza oficial (DISM)", CleanSafety.Seguro, CleanMethod.Dism, []),
         new("do-cache", Updates, "Caché de Optimización de entrega", "DeliveryOptimization", CleanSafety.Seguro, CleanMethod.DeliveryOptimization,
             [@"%WINDIR%\ServiceProfiles\NetworkService\AppData\Local\Microsoft\Windows\DeliveryOptimization\Cache"]),

@@ -32,13 +32,16 @@ public sealed partial class OverlayManager : IDisposable
         svc.StateChanged += () => Application.Current?.Dispatcher.BeginInvoke(Refresh);
         svc.PingUpdated += s => Application.Current?.Dispatcher.BeginInvoke(() => OnPing(s));
         _timer.Tick += (_, _) => Tick();
-        RegisterHotkey();
     }
 
     private bool ShouldShow => _svc.Settings.GameMode.Overlay && _svc.Running.Current is not null && !_hiddenByUser;
 
+    /// <summary>Ctrl+Shift+L solo se reserva mientras juegas con el indicador encendido (si no, Excel, VS Code… lo usan).</summary>
+    private bool WantsHotkey => _svc.Settings.GameMode.Overlay && _svc.Running.Current is not null;
+
     public void Refresh()
     {
+        if (WantsHotkey) RegisterHotkey(); else UnregisterHotkey();
         if (ShouldShow)
         {
             _window ??= new OverlayWindow();
@@ -56,7 +59,8 @@ public sealed partial class OverlayManager : IDisposable
     private void Tick()
     {
         if (_window is null || _svc.Running.Current is not { } g) return;
-        _window.Update(_last.CurrentMs ?? _last.MedianMs, _last.LossPercent, _fps.Read(g.Pid));
+        // Ping: el último de verdad (si se perdió, “—”); pérdida solo con datos.
+        _window.Update(_last.HasData ? _last.CurrentMs : null, _last.HasData ? _last.LossPercent : null, _fps.Read(g.Pid));
     }
 
     private void OnPing(PingStats s)
@@ -71,8 +75,19 @@ public sealed partial class OverlayManager : IDisposable
         _lastSpikes = s.Spikes;
     }
 
+    private bool _hotkeyOn;
+
+    private void UnregisterHotkey()
+    {
+        if (!_hotkeyOn || _hotkeySource is null) return;
+        UnregisterHotKey(_hotkeySource.Handle, HotkeyId);
+        _hotkeyOn = false;
+    }
+
     private void RegisterHotkey()
     {
+        if (_hotkeyOn) return;
+        if (_hotkeySource is not null) { _hotkeyOn = RegisterHotKey(_hotkeySource.Handle, HotkeyId, 0x0002 | 0x0004 | 0x4000, 0x4C); return; }
         var p = new HwndSourceParameters("VelkorHotkey") { Width = 0, Height = 0, WindowStyle = 0, ParentWindow = new IntPtr(-3) }; // HWND_MESSAGE
         _hotkeySource = new HwndSource(p);
         _hotkeySource.AddHook((nint hwnd, int msg, nint w, nint l, ref bool handled) =>
@@ -80,12 +95,13 @@ public sealed partial class OverlayManager : IDisposable
             if (msg == 0x0312 && w == HotkeyId) { _hiddenByUser = !_hiddenByUser; Refresh(); handled = true; }
             return 0;
         });
-        RegisterHotKey(_hotkeySource.Handle, HotkeyId, 0x0002 | 0x0004 | 0x4000, 0x4C); // Ctrl+Shift+L, sin repetir
+        _hotkeyOn = RegisterHotKey(_hotkeySource.Handle, HotkeyId, 0x0002 | 0x0004 | 0x4000, 0x4C); // Ctrl+Shift+L, sin repetir
     }
 
     public void Dispose()
     {
-        if (_hotkeySource is not null) { UnregisterHotKey(_hotkeySource.Handle, HotkeyId); _hotkeySource.Dispose(); }
+        UnregisterHotkey();
+        _hotkeySource?.Dispose();
         _timer.Stop();
         _fps.Dispose();
         _window?.Close();

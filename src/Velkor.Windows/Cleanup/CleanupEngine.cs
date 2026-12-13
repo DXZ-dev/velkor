@@ -6,7 +6,7 @@ using Velkor.Windows.Changes;
 
 namespace Velkor.Windows.Cleanup;
 
-/// <summary>-1 = no se puede saber antes (DISM): se mide por el espacio libre después.</summary>
+/// <summary>-1 = no se puede saber antes (DISM): se mide por el espacio libre después. -2 = no se pudo medir (se muestra “—” y no se marca).</summary>
 public sealed record CleanScan(CleanItem Item, long Bytes);
 
 /// <summary>
@@ -18,19 +18,21 @@ public static partial class CleanupEngine
     private static string SystemDrive => Environment.GetEnvironmentVariable("SystemDrive") ?? "C:";
     private static string DriverStore => Path.Combine(Environment.SystemDirectory, "DriverStore", "FileRepository");
 
+    public const long Unknown = -2;
+
     public static CleanScan Scan(CleanItem item)
     {
         try
         {
             return new CleanScan(item, item.Method switch
             {
-                CleanMethod.Folders or CleanMethod.WindowsOld or CleanMethod.DeliveryOptimization => item.Paths.Sum(p => FolderSize(Expand(p), item.Pattern)),
+                CleanMethod.Folders or CleanMethod.WindowsOld or CleanMethod.DeliveryOptimization => item.Paths.Sum(p => FolderSize(Expand(p), item.Pattern, item.MinAgeHours)),
                 CleanMethod.RecycleBin => RecycleBinSize(),
                 CleanMethod.OldDrivers => OldDrivers().Sum(d => d.Bytes),
                 _ => -1,
             });
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ChangeNotSupportedException or TimeoutException) { return new CleanScan(item, 0); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ChangeNotSupportedException or TimeoutException) { return new CleanScan(item, Unknown); }
     }
 
     /// <summary>Limpia y devuelve los bytes liberados (medidos de verdad).</summary>
@@ -41,7 +43,7 @@ public static partial class CleanupEngine
         switch (item.Method)
         {
             case CleanMethod.Folders:
-                foreach (var p in item.Paths) DeleteContents(Expand(p), item.Pattern);
+                foreach (var p in item.Paths) DeleteContents(Expand(p), item.Pattern, item.MinAgeHours);
                 break;
             case CleanMethod.RecycleBin:
                 SHEmptyRecycleBin(0, null, 0x1 | 0x2 | 0x4);
@@ -125,27 +127,31 @@ public static partial class CleanupEngine
         RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint,
     };
 
-    public static long FolderSize(string dir, string pattern)
+    /// <summary>Solo cuenta lo que se borraría: archivos sin tocar en <paramref name="minAgeHours"/> horas.</summary>
+    public static long FolderSize(string dir, string pattern, int minAgeHours = 0)
     {
         if (!Directory.Exists(dir)) return 0;
         long total = 0;
+        var cutoff = DateTime.UtcNow.AddHours(-minAgeHours);
         foreach (var f in new DirectoryInfo(dir).EnumerateFiles(pattern, Walk))
         {
-            try { total += f.Length; } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+            try { if (minAgeHours == 0 || Old(f, cutoff)) total += f.Length; } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         }
         return total;
     }
 
     /// <summary>Borra lo de dentro (no la carpeta). Lo que está en uso se salta. Nunca entra en enlaces.</summary>
-    public static void DeleteContents(string dir, string pattern)
+    public static void DeleteContents(string dir, string pattern, int minAgeHours = 0)
     {
         if (!Directory.Exists(dir)) return;
         var root = new DirectoryInfo(dir);
         if (root.Attributes.HasFlag(FileAttributes.ReparsePoint)) return;
+        var cutoff = DateTime.UtcNow.AddHours(-minAgeHours);
         foreach (var f in root.EnumerateFiles(pattern, Walk))
         {
             try
             {
+                if (minAgeHours > 0 && !Old(f, cutoff)) continue; // recién usado: puede ser de un instalador en marcha
                 if (f.Attributes.HasFlag(FileAttributes.ReadOnly)) f.Attributes &= ~FileAttributes.ReadOnly;
                 f.Delete();
             }
@@ -159,17 +165,32 @@ public static partial class CleanupEngine
         }
     }
 
+    private static bool Old(FileInfo f, DateTime cutoffUtc) => f.LastWriteTimeUtc < cutoffUtc && f.CreationTimeUtc < cutoffUtc;
+
+    /// <summary>Tamaño de la papelera, o <see cref="Unknown"/> si Windows no lo da (nunca 0 inventado).</summary>
     private static long RecycleBinSize()
     {
-        var info = new ShQueryRbInfo { cbSize = Marshal.SizeOf<ShQueryRbInfo>() };
-        return SHQueryRecycleBin(null, ref info) == 0 ? info.i64Size : 0;
+        // shellapi.h empaqueta a 8 en 64 bits (24 bytes) y a 1 en 32 bits (20 bytes).
+        if (Environment.Is64BitProcess)
+        {
+            var info = new ShQueryRbInfo64 { cbSize = Marshal.SizeOf<ShQueryRbInfo64>() };
+            return SHQueryRecycleBin64(null, ref info) == 0 ? info.i64Size : Unknown;
+        }
+        var info32 = new ShQueryRbInfo32 { cbSize = Marshal.SizeOf<ShQueryRbInfo32>() };
+        return SHQueryRecycleBin32(null, ref info32) == 0 ? info32.i64Size : Unknown;
     }
 
-    [StructLayout(LayoutKind.Sequential, Pack = 4)]
-    private struct ShQueryRbInfo { public int cbSize; public long i64Size; public long i64NumItems; }
+    [StructLayout(LayoutKind.Sequential, Pack = 8)]
+    private struct ShQueryRbInfo64 { public int cbSize; public long i64Size; public long i64NumItems; }
+
+    [StructLayout(LayoutKind.Sequential, Pack = 1)]
+    private struct ShQueryRbInfo32 { public int cbSize; public long i64Size; public long i64NumItems; }
 
     [LibraryImport("shell32.dll", EntryPoint = "SHQueryRecycleBinW", StringMarshalling = StringMarshalling.Utf16)]
-    private static partial int SHQueryRecycleBin(string? rootPath, ref ShQueryRbInfo info);
+    private static partial int SHQueryRecycleBin64(string? rootPath, ref ShQueryRbInfo64 info);
+
+    [LibraryImport("shell32.dll", EntryPoint = "SHQueryRecycleBinW", StringMarshalling = StringMarshalling.Utf16)]
+    private static partial int SHQueryRecycleBin32(string? rootPath, ref ShQueryRbInfo32 info);
 
     [LibraryImport("shell32.dll", EntryPoint = "SHEmptyRecycleBinW", StringMarshalling = StringMarshalling.Utf16)]
     private static partial int SHEmptyRecycleBin(nint hwnd, string? rootPath, uint flags);

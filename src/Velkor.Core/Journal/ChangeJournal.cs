@@ -76,7 +76,7 @@ public sealed class ChangeJournal
                 .Where(h => h.SessionId == sessionId && h.State is ChangeRecordState.Active or ChangeRecordState.Simulated or ChangeRecordState.Pending)
                 .OrderByDescending(h => h.Sequence)
                 .ToList();
-            return RevertRecords(targets);
+            return RevertRecords(OnlySimulatedIfDryRun(targets));
         }
     }
 
@@ -90,7 +90,7 @@ public sealed class ChangeJournal
                             && h.State is ChangeRecordState.Active or ChangeRecordState.Simulated or ChangeRecordState.Pending)
                 .OrderByDescending(h => h.Sequence)
                 .ToList();
-            return RevertRecords(targets);
+            return RevertRecords(OnlySimulatedIfDryRun(targets));
         }
     }
 
@@ -131,7 +131,22 @@ public sealed class ChangeJournal
                 .Where(h => h.State is ChangeRecordState.Active or ChangeRecordState.Pending or ChangeRecordState.Simulated)
                 .OrderByDescending(h => h.Sequence)
                 .ToList();
-            return RevertRecords(targets);
+            return RevertRecords(OnlySimulatedIfDryRun(targets));
+        }
+    }
+
+    /// <summary>En Modo prueba no se toca Windows: deshacer solo cierra lo simulado y deja los cambios reales como están.</summary>
+    private List<ChangeRecord> OnlySimulatedIfDryRun(List<ChangeRecord> targets) =>
+        DryRun ? targets.Where(t => t.State == ChangeRecordState.Simulated).ToList() : targets;
+
+    /// <summary>Al entrar o salir del Modo prueba: lo simulado deja de contar como puesto. Devuelve cuántos se cerraron.</summary>
+    public int DiscardSimulated()
+    {
+        lock (_gate)
+        {
+            var sim = _history.Where(h => h.State == ChangeRecordState.Simulated).ToList();
+            foreach (var r in sim) Put(r with { State = ChangeRecordState.Reverted });
+            return sim.Count;
         }
     }
 

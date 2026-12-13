@@ -119,10 +119,10 @@ public sealed partial class DiagnosticoViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void ApplyOne(FixRow row)
+    private async Task ApplyOneAsync(FixRow row)
     {
         if (row.State != "auto") return;
-        Apply(row.Fix.Id);
+        await Task.Run(() => Apply(row.Fix.Id)); // PowerShell por adaptador: fuera de la ventana
         row.State = IsActive(row.Fix.Id) ? "active" : "auto";
         UpdateApply();
     }
@@ -130,7 +130,11 @@ public sealed partial class DiagnosticoViewModel : ObservableObject
     [RelayCommand]
     private async Task ApplyAllAsync()
     {
-        foreach (var row in Fixes.Where(f => f.State == "auto").ToList()) { Apply(row.Fix.Id); row.State = "active"; }
+        foreach (var row in Fixes.Where(f => f.State == "auto").ToList())
+        {
+            await Task.Run(() => Apply(row.Fix.Id));
+            row.State = IsActive(row.Fix.Id) ? "active" : "auto";
+        }
         UpdateApply();
         await RunAsync();
     }

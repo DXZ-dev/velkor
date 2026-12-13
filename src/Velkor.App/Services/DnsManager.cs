@@ -13,6 +13,7 @@ public sealed class DnsManager(AppServices app)
 
     private readonly DnsAutoPolicy _policy = new();
     private readonly SemaphoreSlim _busy = new(1, 1);
+    private readonly object _applyGate = new(); // quitar la anterior + poner la nueva van juntos (auto y botón a la vez)
 
     public IReadOnlyList<DnsResult> LastRanking { get; private set; } = [];
     public int NearbyCount { get; private set; }
@@ -24,6 +25,8 @@ public sealed class DnsManager(AppServices app)
         app.Journal.ActiveIn(Session).LastOrDefault() is { } r ? r.Params.Split('|').Last() : null;
 
     public DnsProvider Current() => DnsService.Current();
+
+    public void NotifyChanged() => Changed?.Invoke();
 
     public async Task<IReadOnlyList<DnsResult>> BenchmarkAsync(int queries, bool includeNearby, CancellationToken ct)
     {
@@ -50,7 +53,18 @@ public sealed class DnsManager(AppServices app)
     /// <summary>Pone la DNS elegida en Ethernet y Wi-Fi. Primero se deshace la anterior de Velkor, así “Restaurar” vuelve a la tuya original.</summary>
     public ApplyResult Apply(DnsProvider p)
     {
-        app.Journal.RevertSession(Session);
+        lock (_applyGate) return ApplyLocked(p);
+    }
+
+    private ApplyResult ApplyLocked(DnsProvider p)
+    {
+        // Si la DNS anterior de Velkor no se pudo quitar, no se encima otra: “Restaurar” perdería tu DNS original.
+        var errors = app.Journal.RevertSession(Session);
+        if (errors.Count > 0)
+        {
+            Changed?.Invoke();
+            return new ApplyResult(false, false, "no se pudo quitar la DNS anterior de Velkor: " + string.Join("; ", errors));
+        }
         var r = app.Journal.Apply(new DnsChange(p.Primary, p.Secondary, p.Name), Session);
         if (r.Applied || r.Simulated)
             app.SaveSettings(app.Settings with { Prefs = app.Settings.P with { DnsLastChange = $"{DateTime.Now:dd/MM HH:mm} → {p.Name}" } });
@@ -58,9 +72,14 @@ public sealed class DnsManager(AppServices app)
         return r;
     }
 
+    /// <summary>netsh tarda: siempre fuera de la ventana.</summary>
+    public Task<ApplyResult> ApplyAsync(DnsProvider p) => Task.Run(() => Apply(p));
+    public Task<IReadOnlyList<string>> RestoreAsync() => Task.Run(Restore);
+
     public IReadOnlyList<string> Restore()
     {
-        var errors = app.Journal.RevertSession(Session);
+        IReadOnlyList<string> errors;
+        lock (_applyGate) errors = app.Journal.RevertSession(Session);
         Changed?.Invoke();
         return errors;
     }
@@ -79,7 +98,7 @@ public sealed class DnsManager(AppServices app)
                     var ranking = await BenchmarkAsync(10, includeNearby: false, ct);
                     string currentName = AppliedName ?? Current().Name;
                     if (_policy.Evaluate(currentName, ranking, gameOpen: app.Running.Current is not null) is { } pick)
-                        Apply(pick);
+                        await ApplyAsync(pick);
                 }
                 catch (Exception e) when (e is not OperationCanceledException) { /* se reintenta en 10 min */ }
             } while (await timer.WaitForNextTickAsync(ct));

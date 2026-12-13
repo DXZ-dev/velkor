@@ -19,12 +19,13 @@ public partial class OverlayWindow : Window
         };
     }
 
-    public void Update(int? pingMs, double lossPct, int? fps)
+    /// <summary>null = sin medida todavía: se muestra “—”, nunca un 0 inventado.</summary>
+    public void Update(int? pingMs, double? lossPct, int? fps)
     {
         Ping.Text = pingMs is { } p ? $"{p} ms" : "— ms";
         Ping.Foreground = (Brush)FindResource(pingMs is > 120 ? "B.Danger" : pingMs is > 70 ? "B.Warn" : "B.Accent");
-        Loss.Text = $"{lossPct:0}% pérdida";
-        Loss.Foreground = (Brush)FindResource(lossPct >= 2 ? "B.Danger" : "B.Text");
+        Loss.Text = lossPct is { } l ? $"{l:0}% pérdida" : "— pérdida";
+        Loss.Foreground = (Brush)FindResource(lossPct is >= 2 ? "B.Danger" : "B.Text");
         Fps.Text = fps is { } f ? $"{f} FPS" : "— FPS";
     }
 

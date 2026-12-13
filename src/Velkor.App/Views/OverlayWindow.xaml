@@ -7,7 +7,7 @@
     <Border Background="#D906120D" BorderBrush="{StaticResource B.Accent}" BorderThickness="1.5" CornerRadius="16" Padding="12,5">
         <StackPanel Orientation="Horizontal" TextElement.FontFamily="{StaticResource F.Mono}" TextElement.FontSize="13">
             <TextBlock x:Name="Ping" Text="— ms" Foreground="{StaticResource B.Accent}" FontWeight="SemiBold"/>
-            <TextBlock x:Name="Loss" Text="0% pérdida" Foreground="{StaticResource B.Text}" Margin="12,0,0,0"/>
+            <TextBlock x:Name="Loss" Text="— pérdida" Foreground="{StaticResource B.Text}" Margin="12,0,0,0"/>
             <TextBlock x:Name="Fps" Text="— FPS" Foreground="{StaticResource B.Text}" Margin="12,0,0,0"/>
         </StackPanel>
     </Border>

@@ -66,6 +66,9 @@ public sealed partial class SettingsViewModel : ObservableObject
             // Nunca se mezcla una sesión simulada con una real: se cierra la actual antes de cambiar.
             if (svc.GameModeActive) svc.Deactivate();
             svc.SaveSettings(svc.Settings with { DryRun = value });
+            // Lo simulado nunca cuenta como puesto en Windows (DNS, red, Windows): las pantallas vuelven a leer el estado real.
+            svc.Journal.DiscardSimulated();
+            _main.ResetViews();
             _main.RefreshFooter();
             OnPropertyChanged();
         }
@@ -127,6 +130,13 @@ public sealed partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     private void Restore(BackupRow row)
     {
+        try { RestoreBackup(row); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception or InvalidOperationException)
+        { Message = "No se pudo abrir la copia: " + e.Message; }
+    }
+
+    private void RestoreBackup(BackupRow row)
+    {
         if (row.Entry.Kind == "restore")
         {
             BackupCatalog.OpenSystemRestore();
@@ -141,18 +151,35 @@ public sealed partial class SettingsViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void UndoEverything()
+    private async Task UndoEverythingAsync()
     {
-        if (MessageBox.Show("Se deshacen todos los cambios que Velkor hizo: Modo Juego, DNS, red, Windows y energía. ¿Seguir?",
+        if (MessageBox.Show("Se deshacen todos los cambios que Velkor hizo: Modo Juego, DNS, red, Windows y energía. También se apagan la DNS automática y la energía fija para que no vuelvan solas. ¿Seguir?",
                 "Deshacer todo", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
         var svc = _main.Services;
+        Busy = true;
+        Message = "Deshaciendo… (puede tardar un poco si hay apps que volver a instalar)";
         if (svc.GameModeActive) svc.Deactivate();
-        var errors = svc.Journal.RevertAll();
-        Message = errors.Count == 0 ? "Listo: Windows quedó como estaba antes de Velkor." : $"Se deshizo casi todo; {errors.Count} cambios no se pudieron deshacer: {string.Join(" · ", errors.Take(3))}";
+        var errors = await Task.Run(svc.Journal.RevertAll);
+        // Que no vuelvan solas: ni la energía fija al arrancar ni la DNS automática.
+        if (!svc.Settings.DryRun)
+            svc.SaveSettings(svc.Settings with { PersistentPower = null, GameMode = svc.Settings.GameMode with { AutoDns = false } });
+        svc.DnsMgr.NotifyChanged();
+        _main.ResetViews();
+        Busy = false;
+        Message = errors.Count == 0
+            ? (svc.Settings.DryRun ? "Modo prueba: se cerraron los cambios simulados; Windows no se tocó." : "Listo: Windows quedó como estaba antes de Velkor. La DNS automática quedó apagada.")
+            : $"Se deshizo casi todo; {errors.Count} cambios no se pudieron deshacer: {string.Join(" · ", errors.Take(3))}";
     }
 
     [RelayCommand]
     private void ExportReport()
+    {
+        try { WriteReport(); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception or System.Security.SecurityException)
+        { Message = "No se pudo guardar el informe: " + e.Message; }
+    }
+
+    private void WriteReport()
     {
         var svc = _main.Services;
         var sb = new StringBuilder();

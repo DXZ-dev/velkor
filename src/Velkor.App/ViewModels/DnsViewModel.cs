@@ -107,10 +107,12 @@ public sealed partial class DnsViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void Apply()
+    private async Task ApplyAsync()
     {
         if (_recommended is null) return;
-        var r = _main.Services.DnsMgr.Apply(_recommended);
+        IsBusy = true;
+        var r = await _main.Services.DnsMgr.ApplyAsync(_recommended);
+        IsBusy = false;
         Message = r.Applied ? $"Listo: Ethernet y Wi-Fi usan ahora {_recommended.Name}. Tu DNS original quedó guardada."
             : r.Simulated ? $"Modo prueba: se usaría {_recommended.Name} (no se cambió nada)."
             : $"No se pudo cambiar la DNS: {r.Error}";
@@ -118,9 +120,11 @@ public sealed partial class DnsViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void Restore()
+    private async Task RestoreAsync()
     {
-        var errors = _main.Services.DnsMgr.Restore();
+        IsBusy = true;
+        var errors = await _main.Services.DnsMgr.RestoreAsync();
+        IsBusy = false;
         Message = errors.Count == 0 ? "Listo: volviste a tu DNS original." : "No se pudo restaurar del todo: " + string.Join("; ", errors);
         Load();
     }

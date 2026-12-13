@@ -221,6 +221,13 @@ public sealed partial class RendimientoViewModel : ObservableObject
     private void CloseApp(BgApp app)
     {
         if (app.Stays) return;
+        try { CloseAppCore(app); }
+        catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception)
+        { Message = $"{app.Title} no se pudo cerrar: {e.Message}"; }
+    }
+
+    private void CloseAppCore(BgApp app)
+    {
         int closed = 0;
         if (app.Name == "OneDrive")
         {
