@@ -1,0 +1,153 @@
+<UserControl x:Class="Velkor.App.Views.InicioView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:Velkor.App.Controls">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Encabezado -->
+        <DockPanel Margin="0,0,0,16">
+            <Button DockPanel.Dock="Right" Style="{StaticResource Btn.Primary}" Padding="24,14" VerticalAlignment="Center"
+                    Command="{Binding ToggleGameModeCommand}">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE7FC;" Style="{StaticResource T.Icon}" Foreground="{StaticResource B.OnAccent}" Margin="0,0,8,0"/>
+                    <TextBlock Text="{Binding ActivateText}" FontWeight="SemiBold"/>
+                </StackPanel>
+            </Button>
+            <StackPanel>
+                <TextBlock Text="Inicio" Style="{StaticResource T.Display}"/>
+                <TextBlock Text="{Binding Subtitle}" Style="{StaticResource T.Body2}"/>
+                <TextBlock Text="{Binding LastReport}" Style="{StaticResource T.Caption}" Foreground="{StaticResource B.Accent}" Margin="0,4,0,0"
+                           Visibility="{Binding LastReport, Converter={StaticResource Vis}}"/>
+            </StackPanel>
+        </DockPanel>
+
+        <!-- Fila 1: ping + sistema -->
+        <Grid Grid.Row="1" Margin="0,0,0,14">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition/>
+                <ColumnDefinition Width="300"/>
+            </Grid.ColumnDefinitions>
+            <Border Style="{StaticResource Card}" Margin="0,0,14,0">
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+                            <StackPanel Margin="0,0,22,0">
+                                <TextBlock Text="JITTER" Style="{StaticResource T.Overline}"/>
+                                <TextBlock Text="{Binding Jitter}" Style="{StaticResource T.MetricM}"/>
+                            </StackPanel>
+                            <StackPanel Margin="0,0,22,0">
+                                <TextBlock Text="PÉRDIDA" Style="{StaticResource T.Overline}"/>
+                                <TextBlock Text="{Binding Loss}" Style="{StaticResource T.MetricM}"/>
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="PICOS · 60 s" Style="{StaticResource T.Overline}"/>
+                                <TextBlock Text="{Binding Spikes}" Style="{StaticResource T.MetricM}">
+                                    <TextBlock.Foreground>
+                                        <SolidColorBrush Color="{StaticResource C.Text}"/>
+                                    </TextBlock.Foreground>
+                                </TextBlock>
+                            </StackPanel>
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock Text="{Binding PingTarget}" Style="{StaticResource T.Overline}"/>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{Binding PingValue}" Style="{StaticResource T.MetricXL}"/>
+                                <TextBlock Text="ms" Style="{StaticResource T.Body2}" FontSize="18" VerticalAlignment="Bottom" Margin="8,0,0,12"/>
+                                <c:Chip Text="{Binding PingChip}" Tone="{Binding PingTone}" Margin="12,0,0,10" VerticalAlignment="Bottom"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </DockPanel>
+                    <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                        <TextBlock Text="Últimos 60 s" Style="{StaticResource T.Caption}"/>
+                        <TextBlock Text="-- Umbral 80 ms" Style="{StaticResource T.Caption}" Foreground="{StaticResource B.Warn}" Margin="14,0,0,0"/>
+                        <TextBlock Text="● pico   ▮ sin respuesta" Style="{StaticResource T.Caption}" Foreground="{StaticResource B.Danger}" HorizontalAlignment="Right"/>
+                    </DockPanel>
+                    <c:PingChart Samples="{Binding Samples}" Margin="0,12,0,0" MinHeight="90"/>
+                </DockPanel>
+            </Border>
+
+            <Border Grid.Column="1" Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="Tu sistema" Style="{StaticResource T.Title}" Margin="0,0,0,10"/>
+                    <DockPanel Margin="0,4,0,4">
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding CpuPercent, StringFormat={}{0:0} %}" Style="{StaticResource T.Mono}"/>
+                        <TextBlock Text="{Binding CpuLabel}" Style="{StaticResource T.Caption}" TextTrimming="CharacterEllipsis"/>
+                    </DockPanel>
+                    <ProgressBar Style="{StaticResource Meter}" Value="{Binding CpuPercent}"/>
+                    <DockPanel Margin="0,12,0,4">
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding RamValue}" Style="{StaticResource T.Mono}"/>
+                        <TextBlock Text="{Binding RamLabel}" Style="{StaticResource T.Caption}"/>
+                    </DockPanel>
+                    <ProgressBar Style="{StaticResource Meter}" Value="{Binding RamPercent}" Foreground="{StaticResource B.Warn}"/>
+                    <StackPanel Visibility="{Binding GpuPercent, Converter={StaticResource Vis}}">
+                        <DockPanel Margin="0,12,0,4">
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding GpuPercent, StringFormat={}{0:0} %}" Style="{StaticResource T.Mono}"/>
+                            <TextBlock Text="{Binding GpuLabel}" Style="{StaticResource T.Caption}" TextTrimming="CharacterEllipsis"/>
+                        </DockPanel>
+                        <ProgressBar Style="{StaticResource Meter}" Value="{Binding GpuPercent}" Foreground="{StaticResource B.Warn}"/>
+                    </StackPanel>
+                    <DockPanel Margin="0,12,0,4">
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding DiskValue}" Style="{StaticResource T.Mono}"/>
+                        <TextBlock Text="Disco del sistema: libre" Style="{StaticResource T.Caption}"/>
+                    </DockPanel>
+                    <ProgressBar Style="{StaticResource Meter}" Value="{Binding DiskPercent}" Foreground="{StaticResource B.Blue}"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- Fila 2: optimización + partidas -->
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition/>
+                <ColumnDefinition/>
+            </Grid.ColumnDefinitions>
+            <Border Style="{StaticResource Card}" Margin="0,0,14,0">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="Optimización" Style="{StaticResource T.Title}" Margin="0,0,0,8"/>
+                    <ItemsControl ItemsSource="{Binding Status}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel Margin="0,5">
+                                    <c:Chip DockPanel.Dock="Right" Text="{Binding Chip}" Tone="{Binding Tone}"/>
+                                    <Border Width="32" Height="32" CornerRadius="9" Background="{StaticResource B.TintAccent}" Margin="0,0,12,0">
+                                        <TextBlock Text="{Binding Glyph}" Style="{StaticResource T.Icon}" Foreground="{StaticResource B.Accent}" HorizontalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Title}" Style="{StaticResource T.Strong}"/>
+                                        <TextBlock Text="{Binding Detail}" Style="{StaticResource T.Caption}"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </DockPanel>
+            </Border>
+            <Border Grid.Column="1" Style="{StaticResource Card}">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="Últimas partidas" Style="{StaticResource T.Title}" Margin="0,0,0,8"/>
+                    <TextBlock DockPanel.Dock="Top" Text="Aún no hay partidas. Cuando juegues, aquí verás el ping medio, los picos y la pérdida de cada una."
+                               Style="{StaticResource T.Body2}" TextWrapping="Wrap"
+                               Visibility="{Binding HasSessions, Converter={StaticResource Vis}, ConverterParameter=not}"/>
+                    <ItemsControl ItemsSource="{Binding RecentSessions}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel Margin="0,6">
+                                    <c:Chip DockPanel.Dock="Right" Text="{Binding Chip}" Tone="{Binding Tone}"/>
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Title}" Style="{StaticResource T.Strong}"/>
+                                        <TextBlock Text="{Binding Detail}" Style="{StaticResource T.Caption}"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </DockPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

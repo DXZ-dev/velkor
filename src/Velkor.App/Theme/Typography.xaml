@@ -1,0 +1,63 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Si las fuentes del diseño están en Assets\Fonts se usan; si no, las de Windows. -->
+    <FontFamily x:Key="F.Title">pack://application:,,,/Assets/Fonts/#Rajdhani, Segoe UI Variable Display, Segoe UI</FontFamily>
+    <FontFamily x:Key="F.Body">pack://application:,,,/Assets/Fonts/#Inter, Segoe UI Variable Text, Segoe UI</FontFamily>
+    <FontFamily x:Key="F.Mono">pack://application:,,,/Assets/Fonts/#JetBrains Mono, Cascadia Mono, Consolas</FontFamily>
+    <FontFamily x:Key="F.Icons">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+
+    <Style x:Key="T.Base" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource F.Body}"/>
+        <Setter Property="Foreground" Value="{StaticResource B.Text}"/>
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="TextOptions.TextFormattingMode" Value="Display"/>
+    </Style>
+    <Style x:Key="T.Display" TargetType="TextBlock" BasedOn="{StaticResource T.Base}">
+        <Setter Property="FontFamily" Value="{StaticResource F.Title}"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="FontSize" Value="30"/>
+    </Style>
+    <Style x:Key="T.Title" TargetType="TextBlock" BasedOn="{StaticResource T.Base}">
+        <Setter Property="FontFamily" Value="{StaticResource F.Title}"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="FontSize" Value="20"/>
+    </Style>
+    <Style x:Key="T.Body" TargetType="TextBlock" BasedOn="{StaticResource T.Base}"/>
+    <Style x:Key="T.Body2" TargetType="TextBlock" BasedOn="{StaticResource T.Base}">
+        <Setter Property="Foreground" Value="{StaticResource B.Text2}"/>
+    </Style>
+    <Style x:Key="T.Strong" TargetType="TextBlock" BasedOn="{StaticResource T.Base}">
+        <Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
+    <Style x:Key="T.Caption" TargetType="TextBlock" BasedOn="{StaticResource T.Base}">
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="FontWeight" Value="Medium"/>
+        <Setter Property="Foreground" Value="{StaticResource B.Text2}"/>
+    </Style>
+    <Style x:Key="T.Overline" TargetType="TextBlock" BasedOn="{StaticResource T.Base}">
+        <Setter Property="FontSize" Value="11"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Foreground" Value="{StaticResource B.Text2}"/>
+    </Style>
+    <Style x:Key="T.MetricXL" TargetType="TextBlock" BasedOn="{StaticResource T.Base}">
+        <Setter Property="FontFamily" Value="{StaticResource F.Mono}"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="FontSize" Value="56"/>
+    </Style>
+    <Style x:Key="T.MetricM" TargetType="TextBlock" BasedOn="{StaticResource T.Base}">
+        <Setter Property="FontFamily" Value="{StaticResource F.Mono}"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="FontSize" Value="24"/>
+    </Style>
+    <Style x:Key="T.Mono" TargetType="TextBlock" BasedOn="{StaticResource T.Base}">
+        <Setter Property="FontFamily" Value="{StaticResource F.Mono}"/>
+        <Setter Property="FontWeight" Value="Medium"/>
+        <Setter Property="FontSize" Value="13"/>
+    </Style>
+    <Style x:Key="T.Icon" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource F.Icons}"/>
+        <Setter Property="FontSize" Value="16"/>
+        <Setter Property="Foreground" Value="{StaticResource B.Text2}"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+</ResourceDictionary>

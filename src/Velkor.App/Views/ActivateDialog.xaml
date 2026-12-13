@@ -1,0 +1,210 @@
+<Window x:Class="Velkor.App.Views.ActivateDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:Velkor.App.Controls"
+        Title="Activar Modo Juego" WindowStyle="None" AllowsTransparency="True" ResizeMode="NoResize"
+        Background="{StaticResource B.Overlay}" ShowInTaskbar="False">
+    <Window.Resources>
+        <Style x:Key="PowerCard" TargetType="RadioButton">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Margin" Value="0,0,10,0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="bd" Background="{StaticResource B.Surface2}" BorderBrush="{StaticResource B.Border}" BorderThickness="1"
+                                CornerRadius="12" Padding="12">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="{StaticResource B.TintAccent}"/>
+                                <Setter TargetName="bd" Property="BorderBrush" Value="{StaticResource B.Accent}"/>
+                                <Setter TargetName="bd" Property="BorderThickness" Value="2"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.45"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="Opt" TargetType="DockPanel">
+            <Setter Property="Margin" Value="0,5"/>
+        </Style>
+    </Window.Resources>
+
+    <Border Width="640" VerticalAlignment="Center" HorizontalAlignment="Center" Background="{StaticResource B.Surface}"
+            BorderBrush="{StaticResource B.Border}" BorderThickness="1" CornerRadius="16" Padding="24,22,24,20">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="60" ShadowDepth="20" Opacity="0.6" Color="Black"/>
+        </Border.Effect>
+        <Grid>
+            <!-- 1 · Opciones -->
+            <StackPanel Visibility="{Binding Stage, Converter={StaticResource EqVis}, ConverterParameter=0}">
+                <DockPanel>
+                    <Border Width="48" Height="48" CornerRadius="12" Background="{StaticResource B.TintAccent}" Margin="0,0,14,0">
+                        <TextBlock Text="&#xE7FC;" Style="{StaticResource T.Icon}" FontSize="22" Foreground="{StaticResource B.Accent}" HorizontalAlignment="Center"/>
+                    </Border>
+                    <StackPanel>
+                        <TextBlock Text="Activar Modo Juego" Style="{StaticResource T.Display}"/>
+                        <TextBlock Text="Elige qué quieres activar. Al cerrar el juego todo vuelve a como estaba." Style="{StaticResource T.Body2}"/>
+                    </StackPanel>
+                </DockPanel>
+
+                <TextBlock Text="POTENCIA" Style="{StaticResource T.Overline}" Margin="0,16,0,8"/>
+                <TextBlock Text="{Binding PowerFixedText}" Style="{StaticResource T.Caption}" Foreground="{StaticResource B.Warn}" Margin="0,0,0,8"
+                           Visibility="{Binding PowerFixed, Converter={StaticResource Vis}}"/>
+                <UniformGrid Columns="3" Margin="0,0,-10,0" IsEnabled="{Binding PowerFixed, Converter={StaticResource Not}}">
+                    <RadioButton Style="{StaticResource PowerCard}" GroupName="p" IsChecked="{Binding IsNormal}">
+                        <StackPanel><TextBlock Text="&#xE83F;" Style="{StaticResource T.Icon}" Foreground="{StaticResource B.Blue}"/>
+                            <TextBlock Text="Normal" Style="{StaticResource T.Strong}" Margin="0,8,0,0"/>
+                            <TextBlock Text="Sin cambios de energía" Style="{StaticResource T.Caption}" TextWrapping="Wrap"/></StackPanel>
+                    </RadioButton>
+                    <RadioButton Style="{StaticResource PowerCard}" GroupName="p" IsChecked="{Binding IsAlto}">
+                        <StackPanel><TextBlock Text="&#xE945;" Style="{StaticResource T.Icon}" Foreground="{StaticResource B.Blue}"/>
+                            <TextBlock Text="Alto rendimiento" Style="{StaticResource T.Strong}" Margin="0,8,0,0"/>
+                            <TextBlock Text="El procesador a tope" Style="{StaticResource T.Caption}" TextWrapping="Wrap"/></StackPanel>
+                    </RadioButton>
+                    <RadioButton Style="{StaticResource PowerCard}" GroupName="p" IsChecked="{Binding IsMaximo}">
+                        <StackPanel><TextBlock Text="&#xE945;" Style="{StaticResource T.Icon}" Foreground="{StaticResource B.Accent}"/>
+                            <TextBlock Text="Máximo" Style="{StaticResource T.Strong}" Margin="0,8,0,0"/>
+                            <TextBlock Text="Además sin animaciones ni efectos" Style="{StaticResource T.Caption}" TextWrapping="Wrap"/></StackPanel>
+                    </RadioButton>
+                </UniformGrid>
+
+                <TextBlock Text="OPCIONES" Style="{StaticResource T.Overline}" Margin="0,16,0,4"/>
+                <DockPanel Style="{StaticResource Opt}"><CheckBox DockPanel.Dock="Right" Style="{StaticResource Toggle}" IsChecked="{Binding FocusPc}"/>
+                    <StackPanel><TextBlock Text="Enfocar la PC en el juego" Style="{StaticResource T.Strong}"/>
+                        <TextBlock Text="Prioridad alta y la gráfica más potente" Style="{StaticResource T.Caption}"/></StackPanel></DockPanel>
+                <DockPanel Style="{StaticResource Opt}"><CheckBox DockPanel.Dock="Right" Style="{StaticResource Toggle}" IsChecked="{Binding PauseDownloads}"/>
+                    <StackPanel><TextBlock Text="Pausar descargas y actualizaciones" Style="{StaticResource T.Strong}"/>
+                        <TextBlock Text="Steam, Epic, Battle.net, OneDrive, Optimización de entrega…" Style="{StaticResource T.Caption}"/></StackPanel></DockPanel>
+                <DockPanel Style="{StaticResource Opt}"><CheckBox DockPanel.Dock="Right" Style="{StaticResource Toggle}" IsChecked="{Binding CloseBackgroundApps}"/>
+                    <StackPanel><TextBlock Text="Cerrar apps en segundo plano" Style="{StaticResource T.Strong}"/>
+                        <TextBlock Text="Navegadores y similares. Discord nunca se cierra" Style="{StaticResource T.Caption}"/></StackPanel></DockPanel>
+                <DockPanel Style="{StaticResource Opt}"><CheckBox DockPanel.Dock="Right" Style="{StaticResource Toggle}" IsChecked="{Binding OptimizeNetwork}"/>
+                    <StackPanel><TextBlock Text="Optimizar red para juegos" Style="{StaticResource T.Strong}"/>
+                        <TextBlock Text="Llega en la próxima versión" Style="{StaticResource T.Caption}"/></StackPanel></DockPanel>
+                <DockPanel Style="{StaticResource Opt}"><CheckBox DockPanel.Dock="Right" Style="{StaticResource Toggle}" IsChecked="{Binding AutoDns}"/>
+                    <StackPanel><TextBlock Text="DNS automática" Style="{StaticResource T.Strong}"/>
+                        <TextBlock Text="Llega en la próxima versión" Style="{StaticResource T.Caption}"/></StackPanel></DockPanel>
+
+                <Border Background="{StaticResource B.TintBlue}" CornerRadius="10" Padding="12,10" Margin="0,12,0,0">
+                    <DockPanel>
+                        <TextBlock Text="&#xE9D9;" Style="{StaticResource T.Icon}" Foreground="{StaticResource B.Blue}" Margin="0,0,10,0"/>
+                        <TextBlock Text="Al continuar se crea una copia de seguridad, se hace un diagnóstico rápido de tu red y tu equipo, y se aplican las mejoras que te sirven."
+                                   Style="{StaticResource T.Caption}" Foreground="{StaticResource B.Text}" TextWrapping="Wrap"/>
+                    </DockPanel>
+                </Border>
+
+                <Border BorderBrush="{StaticResource B.Border}" BorderThickness="0,1,0,0" Margin="0,16,0,0" Padding="0,16,0,0">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <Button Style="{StaticResource Btn.Secondary}" Content="Cancelar" Command="{Binding CancelCommand}" Margin="0,0,10,0"/>
+                            <Button Style="{StaticResource Btn.Primary}" Content="Continuar" Command="{Binding ContinueCommand}" IsDefault="True"/>
+                        </StackPanel>
+                        <CheckBox Style="{StaticResource Check}" IsChecked="{Binding SkipDialog}" VerticalAlignment="Center">
+                            <StackPanel>
+                                <TextBlock Text="No volver a mostrar esta ventana" Style="{StaticResource T.Strong}"/>
+                                <TextBlock Text="Se usará siempre esta configuración. Puedes cambiarla en Modo Juego." Style="{StaticResource T.Caption}" TextWrapping="Wrap" MaxWidth="300"/>
+                            </StackPanel>
+                        </CheckBox>
+                    </DockPanel>
+                </Border>
+            </StackPanel>
+
+            <!-- 2 · Diagnóstico -->
+            <StackPanel Visibility="{Binding Stage, Converter={StaticResource EqVis}, ConverterParameter=1}">
+                <DockPanel>
+                    <Border Width="48" Height="48" CornerRadius="12" Background="{StaticResource B.TintBlue}" Margin="0,0,14,0">
+                        <TextBlock Text="&#xE9D9;" Style="{StaticResource T.Icon}" FontSize="22" Foreground="{StaticResource B.Blue}" HorizontalAlignment="Center"/>
+                    </Border>
+                    <StackPanel>
+                        <TextBlock Text="Preparando tu Modo Juego" Style="{StaticResource T.Display}"/>
+                        <TextBlock Text="Analizamos tu red y tu equipo para aplicar solo lo que te sirve." Style="{StaticResource T.Body2}"/>
+                    </StackPanel>
+                </DockPanel>
+                <DockPanel Margin="0,16,0,6">
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding Progress, StringFormat={}{0:0} %}" Style="{StaticResource T.Mono}" Foreground="{StaticResource B.Accent}"/>
+                    <TextBlock Text="{Binding ProgressText}" Style="{StaticResource T.Caption}"/>
+                </DockPanel>
+                <ProgressBar Style="{StaticResource Meter}" Height="8" Value="{Binding Progress}"/>
+                <ItemsControl ItemsSource="{Binding Steps}" Margin="0,12,0,0">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource RowSep}">
+                                <DockPanel>
+                                    <c:Chip DockPanel.Dock="Right" Text="{Binding Chip}" Tone="{Binding Tone}"/>
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Title}" Style="{StaticResource T.Strong}"/>
+                                        <TextBlock Text="{Binding Detail}" Style="{StaticResource T.Caption}" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Border BorderBrush="{StaticResource B.Border}" BorderThickness="0,1,0,0" Margin="0,8,0,0" Padding="0,14,0,0">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource Btn.Secondary}" Content="Cancelar" Command="{Binding CancelCommand}"/>
+                        <TextBlock Text="&#xEA18;" Style="{StaticResource T.Icon}" Foreground="{StaticResource B.Accent}" Margin="0,0,10,0"/>
+                        <TextBlock Text="{Binding BackupText}" Style="{StaticResource T.Caption}" VerticalAlignment="Center"/>
+                    </DockPanel>
+                </Border>
+            </StackPanel>
+
+            <!-- 3 · Listo -->
+            <StackPanel Visibility="{Binding Stage, Converter={StaticResource EqVis}, ConverterParameter=2}">
+                <Border Width="64" Height="64" CornerRadius="32" Background="{StaticResource B.Accent}" HorizontalAlignment="Center">
+                    <TextBlock Text="&#xE73E;" Style="{StaticResource T.Icon}" FontSize="28" Foreground="{StaticResource B.OnAccent}" HorizontalAlignment="Center"/>
+                </Border>
+                <TextBlock Text="{Binding ResultTitle}" Style="{StaticResource T.Display}" HorizontalAlignment="Center" Margin="0,12,0,4"/>
+                <TextBlock Text="{Binding Summary}" Style="{StaticResource T.Body2}" TextWrapping="Wrap" TextAlignment="Center"/>
+                <UniformGrid Columns="2" Margin="0,16,0,0">
+                    <Border Background="{StaticResource B.Surface2}" CornerRadius="10" Padding="12,8" Margin="0,0,5,0">
+                        <StackPanel HorizontalAlignment="Center">
+                            <TextBlock Text="PING AHORA" Style="{StaticResource T.Overline}" HorizontalAlignment="Center"/>
+                            <TextBlock Text="{Binding PingStat}" Style="{StaticResource T.MetricM}" HorizontalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Background="{StaticResource B.Surface2}" CornerRadius="10" Padding="12,8" Margin="5,0,0,0">
+                        <StackPanel HorizontalAlignment="Center">
+                            <TextBlock Text="PICOS EN 60 s" Style="{StaticResource T.Overline}" HorizontalAlignment="Center"/>
+                            <TextBlock Text="{Binding SpikesStat}" Style="{StaticResource T.MetricM}" Foreground="{StaticResource B.Accent}" HorizontalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
+                </UniformGrid>
+                <ItemsControl ItemsSource="{Binding Applied}" Margin="0,14,0,0">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal" Margin="0,3">
+                                <TextBlock Text="&#xE73E;" Style="{StaticResource T.Icon}" FontSize="13" Foreground="{StaticResource B.Accent}" Margin="0,0,8,0"/>
+                                <TextBlock Text="{Binding}" Style="{StaticResource T.Caption}" Foreground="{StaticResource B.Text}"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Border Background="{StaticResource B.Surface2}" CornerRadius="10" Padding="12,8" Margin="0,10,0,0"
+                        Visibility="{Binding Skipped.Count, Converter={StaticResource Vis}}">
+                    <StackPanel>
+                        <TextBlock Text="No aplicado" Style="{StaticResource T.Caption}" FontWeight="SemiBold"/>
+                        <ItemsControl ItemsSource="{Binding Skipped}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate><TextBlock Text="{Binding StringFormat=· {0}}" Style="{StaticResource T.Caption}" TextWrapping="Wrap"/></DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+                <Border BorderBrush="{StaticResource B.Border}" BorderThickness="0,1,0,0" Margin="0,14,0,0" Padding="0,14,0,0">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource Btn.Primary}" Content="¡A jugar!" Command="{Binding CloseCommand}" IsDefault="True"/>
+                        <TextBlock Text="&#xEA18;" Style="{StaticResource T.Icon}" Foreground="{StaticResource B.Accent}" Margin="0,0,10,0"/>
+                        <TextBlock Text="{Binding BackupText}" Style="{StaticResource T.Caption}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                    </DockPanel>
+                </Border>
+            </StackPanel>
+        </Grid>
+    </Border>
+</Window>
