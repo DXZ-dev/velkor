@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using Velkor.Core.AdBlock;
 using Velkor.Core.Dns;
 using Velkor.Core.Journal;
 using Velkor.Windows.Dns;
@@ -29,13 +30,13 @@ public sealed class AdBlockDnsChange(string fallback) : IChange
 
     public void Apply()
     {
-        bool v4Fallback = IPAddress.TryParse(fallback, out var ip) && ip.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork;
-        string? v6Fallback = DnsProviders.KnownByAddress(fallback)?.V6Primary;
+        // Respaldo = el router (nunca 1.1.1.1/8.8.8.8: Chrome, Edge y Windows las pasan a DNS cifrada y se saltan el bloqueador).
+        bool v4Fallback = AdBlockFallback.Pick([fallback]) is not null;
         foreach (var a in DnsService.ActiveAdapters())
         {
             DnsChange.Set("ipv4", a.Name, v4Fallback ? ["127.0.0.1", fallback] : ["127.0.0.1"]);
             // Sin esto el router podría dar su DNS por IPv6 y saltarse el bloqueador.
-            DnsChange.TryV6(() => DnsChange.Set("ipv6", a.Name, v6Fallback is null ? ["::1"] : ["::1", v6Fallback]));
+            DnsChange.TryV6(() => DnsChange.Set("ipv6", a.Name, ["::1"]));
         }
         DnsChange.Flush();
     }

@@ -67,21 +67,29 @@ public sealed class DomainFilter
     public const string FirefoxCanary = "use-application-dns.net";
 
     private readonly HashSet<string> _blocked;
-    private readonly HashSet<string> _allowed;
+    private readonly HashSet<string> _listAllowed;
+    private readonly HashSet<string> _alwaysAllowed;
+    private readonly HashSet<string> _userBlocked;
 
-    public DomainFilter(IEnumerable<string> blocked, IEnumerable<string> listAllowed, IEnumerable<string> userAllowed)
+    /// <summary>Orden: permitidos tuyos y juegos → bloqueados tuyos → permitidos de las listas → bloqueados de las listas.</summary>
+    public DomainFilter(IEnumerable<string> blocked, IEnumerable<string> listAllowed, IEnumerable<string> userAllowed,
+        IEnumerable<string>? userBlocked = null)
     {
         _blocked = new HashSet<string>(blocked, StringComparer.Ordinal);
-        _allowed = new HashSet<string>(listAllowed.Concat(userAllowed).Concat(GameSafeList.Domains), StringComparer.Ordinal);
+        _listAllowed = new HashSet<string>(listAllowed, StringComparer.Ordinal);
+        _alwaysAllowed = new HashSet<string>(userAllowed.Concat(GameSafeList.Domains), StringComparer.Ordinal);
+        _userBlocked = new HashSet<string>(userBlocked ?? [], StringComparer.Ordinal);
     }
 
-    public int Count => _blocked.Count;
+    public int Count => _blocked.Count + _userBlocked.Count;
 
     public AdDecision Decide(string name)
     {
         name = name.TrimEnd('.').ToLowerInvariant();
         if (name == FirefoxCanary) return AdDecision.Canary;
-        if (Matches(_allowed, name)) return AdDecision.Allow;
+        if (Matches(_alwaysAllowed, name)) return AdDecision.Allow;
+        if (Matches(_userBlocked, name)) return AdDecision.Block;
+        if (Matches(_listAllowed, name)) return AdDecision.Allow;
         return Matches(_blocked, name) ? AdDecision.Block : AdDecision.Allow;
     }
 
@@ -328,5 +336,66 @@ public sealed class AdBlockStats
         lock (_gate)
             foreach (var r in _recent.Where(r => r.Domain == domain || r.Domain.EndsWith("." + domain, StringComparison.Ordinal)).ToList())
                 _recent.Remove(r);
+    }
+}
+
+/// <summary>
+/// DNS de respaldo en los adaptadores mientras el bloqueador está encendido (por si Velkor se cierra de golpe). Solo la del
+/// router (IP privada): Chrome, Edge y Windows "suben" una DNS pública conocida (1.1.1.1, 8.8.8.8…) a DNS cifrada y con eso
+/// se saltarían el bloqueador.
+/// </summary>
+public static class AdBlockFallback
+{
+    public static string? Pick(IEnumerable<string> original) =>
+        original.FirstOrDefault(s => System.Net.IPAddress.TryParse(s, out var ip) && IsPrivateV4(ip));
+
+    private static bool IsPrivateV4(System.Net.IPAddress ip)
+    {
+        if (ip.AddressFamily != System.Net.Sockets.AddressFamily.InterNetwork) return false;
+        var b = ip.GetAddressBytes();
+        return b[0] == 10 || (b[0] == 172 && b[1] >= 16 && b[1] <= 31) || (b[0] == 192 && b[1] == 168);
+    }
+}
+
+public sealed record BlockListSource(string Id, string Name, string Url, string Detail, bool DefaultOn);
+
+/// <summary>Listas conocidas para elegir con un clic, más las que pegues tú (direcciones https).</summary>
+public static class BlockListCatalog
+{
+    public static readonly BlockListSource[] Presets =
+    [
+        new("adguard-dns", "AdGuard DNS", "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
+            "Anuncios y rastreo. Equilibrada: casi nunca rompe páginas.", true),
+        new("hagezi-pro", "HaGeZi Pro", "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/pro.txt",
+            "Más completa: anuncios, rastreo, métricas y malware.", false),
+        new("oisd-big", "OISD Big", "https://big.oisd.nl/",
+            "Muy grande y bien mantenida, pensada para no romper nada.", false),
+        new("stevenblack", "StevenBlack", "https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts",
+            "Clásica en formato hosts: anuncios y malware.", false),
+        new("hagezi-tif", "HaGeZi Amenazas", "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/tif.mini.txt",
+            "Phishing, estafas y malware.", false),
+    ];
+
+    /// <summary>Las listas encendidas. <paramref name="chosen"/> null = nunca elegiste: las que vienen activadas.</summary>
+    public static IReadOnlyList<BlockListSource> Enabled(IEnumerable<string>? chosen)
+    {
+        if (chosen is null) return Presets.Where(p => p.DefaultOn).ToList();
+        var list = new List<BlockListSource>();
+        foreach (var c in chosen.Distinct())
+        {
+            if (Presets.FirstOrDefault(p => p.Id == c) is { } p) list.Add(p);
+            else if (IsValidUrl(c)) list.Add(new("url-" + StableId(c), c, c, "Lista tuya", false));
+        }
+        return list;
+    }
+
+    public static bool IsValidUrl(string s) =>
+        Uri.TryCreate(s, UriKind.Absolute, out var u) && u.Scheme == Uri.UriSchemeHttps && u.Host.Contains('.');
+
+    private static string StableId(string s)
+    {
+        uint h = 2166136261;
+        foreach (char ch in s) h = (h ^ ch) * 16777619;
+        return h.ToString("x8");
     }
 }

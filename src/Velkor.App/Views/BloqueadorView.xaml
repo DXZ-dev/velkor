@@ -141,6 +141,70 @@
                     </StackPanel>
                 </Grid>
 
+                <!-- Listas y bloqueos propios -->
+                <Grid Margin="0,0,0,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="3*"/>
+                        <ColumnDefinition Width="12"/>
+                        <ColumnDefinition Width="2*"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="Listas de bloqueo" Style="{StaticResource T.Title}"/>
+                            <TextBlock Text="Enciende las que quieras. Más listas bloquean más, pero pueden romper alguna página: usa Permitir." Style="{StaticResource T.Caption}" TextWrapping="Wrap" Margin="0,2,0,8"/>
+                            <ItemsControl ItemsSource="{Binding Lists}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource RowSep}">
+                                            <DockPanel>
+                                                <Button DockPanel.Dock="Right" Style="{StaticResource Btn.Secondary}" Content="Quitar" Padding="10,3" Margin="8,0,0,0"
+                                                        Visibility="{Binding Custom, Converter={StaticResource Vis}}"
+                                                        Command="{Binding DataContext.RemoveListCommand, ElementName=Root}" CommandParameter="{Binding Id}"/>
+                                                <CheckBox DockPanel.Dock="Right" Style="{StaticResource Toggle}" IsChecked="{Binding On}" VerticalAlignment="Center"
+                                                          Visibility="{Binding Custom, Converter={StaticResource Vis}, ConverterParameter=not}"
+                                                          IsEnabled="{Binding DataContext.IsBusy, ElementName=Root, Converter={StaticResource Not}}"/>
+                                                <StackPanel VerticalAlignment="Center" Margin="0,0,8,0">
+                                                    <TextBlock Text="{Binding Name}" Style="{StaticResource T.Strong}" TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Text="{Binding Detail}" Style="{StaticResource T.Caption}" TextTrimming="CharacterEllipsis"/>
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Text="Añadir otra lista (dirección https, formato AdGuard, hosts o un dominio por línea)" Style="{StaticResource T.Caption}" Margin="0,10,0,4"/>
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Style="{StaticResource Btn.Secondary}" Content="Añadir lista" Padding="12,4" Command="{Binding AddListCommand}" Margin="8,0,0,0"
+                                        IsEnabled="{Binding IsBusy, Converter={StaticResource Not}}"/>
+                                <TextBox Text="{Binding NewListUrl, UpdateSourceTrigger=PropertyChanged}" Background="{StaticResource B.Surface2}" Foreground="{StaticResource B.Text}"
+                                         BorderBrush="{StaticResource B.Border}" CaretBrush="{StaticResource B.Text}" Padding="8,5" VerticalContentAlignment="Center"/>
+                            </DockPanel>
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Column="2" Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="Bloquear un dominio" Style="{StaticResource T.Title}"/>
+                            <TextBlock Text="Lo que escribas aquí se bloquea siempre, con sus subdominios." Style="{StaticResource T.Caption}" TextWrapping="Wrap" Margin="0,2,0,8"/>
+                            <DockPanel Margin="0,0,0,8">
+                                <Button DockPanel.Dock="Right" Style="{StaticResource Btn.Secondary}" Content="Bloquear" Padding="12,4" Command="{Binding AddBlockedCommand}" Margin="8,0,0,0"/>
+                                <TextBox Text="{Binding NewBlocked, UpdateSourceTrigger=PropertyChanged}" Background="{StaticResource B.Surface2}" Foreground="{StaticResource B.Text}"
+                                         BorderBrush="{StaticResource B.Border}" CaretBrush="{StaticResource B.Text}" Padding="8,5" VerticalContentAlignment="Center"/>
+                            </DockPanel>
+                            <ItemsControl ItemsSource="{Binding MyBlocked}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <DockPanel Margin="0,3">
+                                            <Button DockPanel.Dock="Right" Style="{StaticResource Btn.Secondary}" Content="Quitar" Padding="10,3"
+                                                    Command="{Binding DataContext.RemoveBlockedCommand, ElementName=Root}" CommandParameter="{Binding}"/>
+                                            <TextBlock Text="{Binding}" Style="{StaticResource T.Mono}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
                 <!-- Límites honestos -->
                 <Border Background="{StaticResource B.TintBlue}" CornerRadius="10" Padding="14,10" Margin="0,0,0,8">
                     <DockPanel>
@@ -148,11 +212,11 @@
                         <StackPanel>
                             <TextBlock Text="{Binding UpstreamText}" Style="{StaticResource T.Caption}" Foreground="{StaticResource B.Blue}" TextWrapping="Wrap"/>
                             <TextBlock Style="{StaticResource T.Caption}" Foreground="{StaticResource B.Blue}" TextWrapping="Wrap" Margin="0,4,0,0"
-                                       Text="No quita los anuncios dentro de los videos de YouTube o Twitch: vienen del mismo servidor que el video. Si Chrome o Edge tienen “DNS seguro” activado, o usas una VPN, esos programas se lo saltan."/>
+                                       Text="No quita los anuncios dentro de los videos de YouTube o Twitch: vienen del mismo servidor que el video. Si en Chrome o Edge eliges un proveedor concreto en DNS seguro, o usas una VPN, esos programas se lo saltan."/>
                         </StackPanel>
                     </DockPanel>
                 </Border>
-                <Button Style="{StaticResource Btn.Secondary}" Content="Actualizar lista ahora" Command="{Binding UpdateListsCommand}" HorizontalAlignment="Left"
+                <Button Style="{StaticResource Btn.Secondary}" Content="Actualizar listas ahora" Command="{Binding UpdateListsCommand}" HorizontalAlignment="Left"
                         IsEnabled="{Binding IsBusy, Converter={StaticResource Not}}"/>
             </StackPanel>
         </ScrollViewer>

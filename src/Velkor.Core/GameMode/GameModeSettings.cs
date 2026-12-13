@@ -58,7 +58,9 @@ public sealed record AppPrefs(
     Dictionary<string, string>? PingRegion = null,
     bool AdBlock = false,
     string? AdBlockUpstream = null,
-    List<string>? AdBlockAllowed = null)
+    List<string>? AdBlockAllowed = null,
+    List<string>? AdBlockLists = null,
+    List<string>? AdBlockBlocked = null)
 {
     public static readonly AppPrefs Default = new();
 }

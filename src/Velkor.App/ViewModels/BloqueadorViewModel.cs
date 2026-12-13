@@ -10,6 +10,17 @@ namespace Velkor.App.ViewModels;
 public sealed record BlockedRow(string Domain, string Detail);
 public sealed record CountRow(string Name, string Count);
 
+/// <summary>Una lista de bloqueo: las conocidas se encienden/apagan; las tuyas (https) se pueden quitar.</summary>
+public sealed partial class ListRow(BloqueadorViewModel owner, string id, string name, string detail, bool on, bool custom) : ObservableObject
+{
+    public string Id { get; } = id;
+    public string Name { get; } = name;
+    public string Detail { get; } = detail;
+    public bool Custom { get; } = custom;
+    [ObservableProperty] public partial bool On { get; set; } = on;
+    partial void OnOnChanged(bool value) => owner.ListToggled(this, value);
+}
+
 /// <summary>Bloqueador de anuncios: un interruptor, pausa, lo bloqueado hoy y “Permitir” con un clic.</summary>
 public sealed partial class BloqueadorViewModel : ObservableObject
 {
@@ -32,6 +43,11 @@ public sealed partial class BloqueadorViewModel : ObservableObject
     public ObservableCollection<CountRow> TopDomains { get; } = [];
     public ObservableCollection<CountRow> TopApps { get; } = [];
     public ObservableCollection<string> Allowed { get; } = [];
+    public ObservableCollection<string> MyBlocked { get; } = [];
+    public ObservableCollection<ListRow> Lists { get; } = [];
+    [ObservableProperty] public partial string NewListUrl { get; set; } = "";
+    [ObservableProperty] public partial string NewBlocked { get; set; } = "";
+    [ObservableProperty] public partial bool HasMyBlocked { get; set; }
 
     [ObservableProperty] public partial bool IsOn { get; set; }
     [ObservableProperty] public partial bool IsBusy { get; set; }
@@ -68,8 +84,8 @@ public sealed partial class BloqueadorViewModel : ObservableObject
         Blocked = real ? s.Blocked.ToString("N0") : "—";
         Percent = real && s.Queries > 0 ? $"{100.0 * s.Blocked / s.Queries:0.#} %" : "—";
         ListText = AdBlock.ListCount > 0
-            ? $"{AdBlock.ListCount:N0} dominios de anuncios y rastreo · lista AdGuard DNS · actualizada {AdBlock.ListsUpdatedUtc?.ToLocalTime():dd/MM HH:mm}"
-            : "La lista se descarga al encenderlo (unos 4 MB, se renueva cada día)";
+            ? $"{AdBlock.ListCount:N0} dominios bloqueados · {AdBlock.Sources.Count} listas · actualizadas {AdBlock.ListsUpdatedUtc?.ToLocalTime():dd/MM HH:mm}"
+            : "Las listas se descargan al encenderlo y se renuevan cada día";
         UpstreamText = $"Lo que no se bloquea se resuelve con: {(_main.Services.Settings.P.AdBlockUpstream ?? "la DNS de tu proveedor")}. Cámbiala en la sección DNS."
                        + (dry ? "" : "");
 
@@ -85,7 +101,79 @@ public sealed partial class BloqueadorViewModel : ObservableObject
         Allowed.Clear();
         foreach (var a in _main.Services.Settings.P.AdBlockAllowed ?? []) Allowed.Add(a);
         HasAllowed = Allowed.Count > 0;
+        MyBlocked.Clear();
+        foreach (var b in _main.Services.Settings.P.AdBlockBlocked ?? []) MyBlocked.Add(b);
+        HasMyBlocked = MyBlocked.Count > 0;
+        LoadLists();
         _loading = false;
+    }
+
+    private void LoadLists()
+    {
+        var enabled = AdBlock.Sources.Select(x => x.Url).ToHashSet();
+        var rows = Core.AdBlock.BlockListCatalog.Presets
+            .Select(p => (p.Id, p.Name, p.Detail, On: enabled.Contains(p.Url), Custom: false))
+            .Concat(AdBlock.Sources.Where(x => x.Id.StartsWith("url-", StringComparison.Ordinal))
+                .Select(x => (Id: x.Url, x.Name, Detail: "Lista tuya", On: true, Custom: true)))
+            .ToList();
+        // Solo se rehace si cambió (el temporizador refresca cada 2 s y no debe pisar un clic).
+        if (Lists.Select(l => (l.Id, l.On)).SequenceEqual(rows.Select(r => (r.Id, r.On)))) return;
+        Lists.Clear();
+        foreach (var r in rows) Lists.Add(new ListRow(this, r.Id, r.Name, r.Detail, r.On, r.Custom));
+    }
+
+    internal async void ListToggled(ListRow row, bool on)
+    {
+        if (_loading) return;
+        IsBusy = true;
+        Message = on ? $"Descargando {row.Name}…" : $"{row.Name} apagada.";
+        try { Message = await AdBlock.SetListAsync(row.Id, on) ?? (on ? $"{row.Name} activada." : Message); }
+        catch (Exception e) { Message = "Algo falló: " + e.Message; }
+        finally { IsBusy = false; Load(); }
+    }
+
+    [RelayCommand]
+    private async Task AddList()
+    {
+        string url = NewListUrl.Trim();
+        if (!Core.AdBlock.BlockListCatalog.IsValidUrl(url)) { Message = "Pega una dirección que empiece por https://"; return; }
+        IsBusy = true;
+        Message = "Descargando la lista…";
+        try
+        {
+            Message = await AdBlock.SetListAsync(url, true) ?? "Lista añadida.";
+            NewListUrl = "";
+        }
+        finally { IsBusy = false; Load(); }
+    }
+
+    [RelayCommand]
+    private async Task RemoveList(string url)
+    {
+        IsBusy = true;
+        try { await AdBlock.SetListAsync(url, false); Message = "Lista quitada."; }
+        finally { IsBusy = false; Load(); }
+    }
+
+    [RelayCommand]
+    private void AddBlocked()
+    {
+        string d = Core.AdBlock.BlockListParser.Normalize(NewBlocked.Trim()) ?? "";
+        if (d.Length == 0 || !d.Contains('.')) { Message = "Escribe un dominio, por ejemplo: tiktok.com"; return; }
+        if (Core.AdBlock.GameSafeList.Domains.Any(g => d == g || d.EndsWith("." + g, StringComparison.Ordinal)))
+        { Message = $"{d} es de un juego o anti-trampas: Velkor nunca lo bloquea para no romper tus partidas."; return; }
+        AdBlock.Block(d);
+        NewBlocked = "";
+        Message = $"{d} y sus subdominios quedan bloqueados.";
+        Load();
+    }
+
+    [RelayCommand]
+    private void RemoveBlocked(string domain)
+    {
+        AdBlock.Unblock(domain);
+        Message = $"{domain} ya no está en tus bloqueados.";
+        Load();
     }
 
     partial void OnIsOnChanged(bool value)

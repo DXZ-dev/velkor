@@ -47,13 +47,13 @@ public sealed class AdBlocker(AppServices app) : IDisposable
         try
         {
             if (Active) return null;
-            var loaded = await BlockListStore.LoadAsync(false, ct);
-            if (loaded is null) return "No se pudo descargar la lista de bloqueo (¿sin internet?). Inténtalo de nuevo en un momento.";
+            var loaded = await BlockListStore.LoadAsync(Sources, false, ct);
+            if (loaded is null) return "No se pudo descargar ninguna lista de bloqueo (¿sin internet?). Inténtalo de nuevo en un momento.";
             SetLists(loaded);
 
             if (app.Settings.DryRun)
             {
-                var sim = app.Journal.Apply(new AdBlockDnsChange("1.1.1.1"), Session);
+                var sim = app.Journal.Apply(new AdBlockDnsChange(""), Session);
                 Simulated = Active = sim.Simulated;
                 Save(true);
                 return null;
@@ -80,7 +80,8 @@ public sealed class AdBlocker(AppServices app) : IDisposable
             WhoAvailable = _who.Start();
             _server = new LocalDnsServer(() => _filter, Stats, WhoAvailable ? _who.WhoAsked : null) { Upstreams = upstream };
             if (_server.Start() is { } err) { _server = null; RestoreChosen(); return err; }
-            var r = app.Journal.Apply(new AdBlockDnsChange(upstream[0].ToString()), Session);
+            string fallback = AdBlockFallback.Pick(_original.Select(a => a.ToString())) ?? await RouterDns.FindAsync(ct) ?? "";
+            var r = app.Journal.Apply(new AdBlockDnsChange(fallback), Session);
             if (!r.Applied)
             {
                 _server.Stop(); _server = null; RestoreChosen();
@@ -147,7 +148,10 @@ public sealed class AdBlocker(AppServices app) : IDisposable
     {
         var list = (app.Settings.P.AdBlockAllowed ?? []).Where(d => d != domain).Append(domain).ToList();
         app.SaveSettings(app.Settings with { Prefs = app.Settings.P with { AdBlockAllowed = list } });
+        var blockedMine = (app.Settings.P.AdBlockBlocked ?? []).Where(d => d != domain).ToList();
+        app.SaveSettings(app.Settings with { Prefs = app.Settings.P with { AdBlockBlocked = blockedMine } });
         RebuildFilter();
+        _server?.ClearCache();
         Stats.Forget(domain);
         FlushWindowsCache(); // Windows guarda la respuesta bloqueada un minuto
         Changed?.Invoke();
@@ -163,9 +167,43 @@ public sealed class AdBlocker(AppServices app) : IDisposable
         Changed?.Invoke();
     }
 
+    public IReadOnlyList<BlockListSource> Sources => BlockListCatalog.Enabled(app.Settings.P.AdBlockLists);
+
+    /// <summary>Enciende o apaga una lista (de las conocidas o una dirección https tuya) y vuelve a cargar.</summary>
+    public async Task<string?> SetListAsync(string idOrUrl, bool on)
+    {
+        var chosen = (app.Settings.P.AdBlockLists ?? BlockListCatalog.Enabled(null).Select(s => s.Id).ToList())
+            .Where(x => x != idOrUrl).ToList();
+        if (on) chosen.Add(idOrUrl);
+        app.SaveSettings(app.Settings with { Prefs = app.Settings.P with { AdBlockLists = chosen } });
+        if (chosen.Count == 0) { _lists = new ParsedList(new HashSet<string>(), new HashSet<string>()); RebuildFilter(); Changed?.Invoke(); return null; }
+        return await RefreshListsAsync(false);
+    }
+
+    public void Block(string domain)
+    {
+        var list = (app.Settings.P.AdBlockBlocked ?? []).Where(d => d != domain).Append(domain).ToList();
+        var allowed = (app.Settings.P.AdBlockAllowed ?? []).Where(d => d != domain).ToList();
+        app.SaveSettings(app.Settings with { Prefs = app.Settings.P with { AdBlockBlocked = list, AdBlockAllowed = allowed } });
+        RebuildFilter();
+        _server?.ClearCache();
+        FlushWindowsCache();
+        Changed?.Invoke();
+    }
+
+    public void Unblock(string domain)
+    {
+        var list = (app.Settings.P.AdBlockBlocked ?? []).Where(d => d != domain).ToList();
+        app.SaveSettings(app.Settings with { Prefs = app.Settings.P with { AdBlockBlocked = list } });
+        RebuildFilter();
+        _server?.ClearCache();
+        FlushWindowsCache();
+        Changed?.Invoke();
+    }
+
     public async Task<string?> RefreshListsAsync(bool force)
     {
-        var loaded = await BlockListStore.LoadAsync(force, CancellationToken.None);
+        var loaded = await BlockListStore.LoadAsync(Sources, force, CancellationToken.None);
         if (loaded is null) return "No se pudo descargar la lista.";
         SetLists(loaded);
         Changed?.Invoke();
@@ -181,8 +219,8 @@ public sealed class AdBlocker(AppServices app) : IDisposable
 
     private void RebuildFilter()
     {
-        if (_lists is null) return;
-        _filter = new DomainFilter(_lists.Blocked, _lists.Allowed, app.Settings.P.AdBlockAllowed ?? []);
+        _lists ??= new ParsedList(new HashSet<string>(), new HashSet<string>());
+        _filter = new DomainFilter(_lists.Blocked, _lists.Allowed, app.Settings.P.AdBlockAllowed ?? [], app.Settings.P.AdBlockBlocked ?? []);
     }
 
     private void Save(bool on)

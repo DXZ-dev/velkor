@@ -32,7 +32,7 @@ public sealed class TrayIcon : IDisposable
 
     public void Notify(string title, string text) => _icon.ShowBalloonTip(5000, title, text, Forms.ToolTipIcon.Info);
 
-    private static void Show(Window w)
+    public static void Show(Window w)
     {
         w.Show();
         if (w.WindowState == WindowState.Minimized) w.WindowState = WindowState.Normal;

@@ -36,7 +36,14 @@ public partial class App : Application
         if (!shotMode)
         {
             _single = new Mutex(true, "Velkor.SingleInstance", out bool first);
-            if (!first) { Shutdown(); return; }
+            if (!first)
+            {
+                // Velkor ya está abierto (quizá en la bandeja): se le pide que enseñe su ventana en vez de no hacer nada.
+                try { using var show = EventWaitHandle.OpenExisting(ShowEventName); show.Set(); }
+                catch (Exception ex) when (ex is WaitHandleCannotBeOpenedException or UnauthorizedAccessException or IOException) { }
+                Shutdown(); return;
+            }
+            ListenForShowRequests();
         }
 
         DispatcherUnhandledException += OnUnhandled;
@@ -63,6 +70,20 @@ public partial class App : Application
         int shot = Array.IndexOf(e.Args, "--screenshot");
         if (shot >= 0 && shot + 1 < e.Args.Length) _ = DebugScreenshot.RunAsync(window, main, e.Args[shot + 1], ExitApp);
 #endif
+    }
+
+    private const string ShowEventName = "Velkor.ShowWindow";
+    private static EventWaitHandle? _showEvent;
+
+    /// <summary>Otro Velkor que se abra avisa por este evento y aquí se muestra la ventana.</summary>
+    private void ListenForShowRequests()
+    {
+        _showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName);
+        new Thread(() =>
+        {
+            while (_showEvent.WaitOne())
+                Dispatcher.BeginInvoke(() => { if (MainWindow is { } w) TrayIcon.Show(w); });
+        }) { IsBackground = true, Name = "Velkor mostrar ventana" }.Start();
     }
 
     private int _exiting;

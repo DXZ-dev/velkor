@@ -10,26 +10,22 @@ public sealed record LoadedLists(ParsedList Lists, DateTime UpdatedUtc, bool Fro
 /// </summary>
 public static class BlockListStore
 {
-    public static readonly (string Name, string Url)[] Sources =
-    [
-        ("adguard-dns", "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt"),
-    ];
-
     private static string Folder => Path.Combine(AppPaths.Root, "adblock");
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(30) };
 
     static BlockListStore() => Http.DefaultRequestHeaders.UserAgent.ParseAdd("Velkor-AdBlock/1.0");
 
     /// <summary>null si no hay lista ni descargada ni guardada.</summary>
-    public static async Task<LoadedLists?> LoadAsync(bool forceDownload, CancellationToken ct)
+    public static async Task<LoadedLists?> LoadAsync(IReadOnlyList<BlockListSource> sources, bool forceDownload, CancellationToken ct)
     {
         Directory.CreateDirectory(Folder);
         var blocked = new HashSet<string>(StringComparer.Ordinal);
         var allowed = new HashSet<string>(StringComparer.Ordinal);
         DateTime oldest = DateTime.MaxValue;
         bool fromCache = false;
-        foreach (var (name, url) in Sources)
+        foreach (var src in sources)
         {
+            string name = src.Id, url = src.Url;
             string file = Path.Combine(Folder, name + ".txt");
             bool stale = !File.Exists(file) || DateTime.UtcNow - File.GetLastWriteTimeUtc(file) > TimeSpan.FromHours(24);
             if (stale || forceDownload)
@@ -38,7 +34,8 @@ public static class BlockListStore
                 {
                     string text = await Http.GetStringAsync(url, ct);
                     // Una respuesta rara (portal cautivo, error) no sustituye a una lista buena.
-                    if (BlockListParser.Parse(text).Blocked.Count > 1000) await AppPathsWrite(file, text);
+                    // Las listas pequeñas tuyas también valen: basta con que tengan algún dominio.
+                    if (BlockListParser.Parse(text).Blocked.Count > 0) await AppPathsWrite(file, text);
                 }
                 catch (Exception e) when (e is HttpRequestException or TaskCanceledException or IOException) { fromCache = true; }
             }
@@ -48,7 +45,8 @@ public static class BlockListStore
             allowed.UnionWith(p.Allowed);
             oldest = new[] { oldest, File.GetLastWriteTimeUtc(file) }.Min();
         }
-        return blocked.Count == 0 ? null : new LoadedLists(new ParsedList(blocked, allowed), oldest, fromCache);
+        if (oldest == DateTime.MaxValue) oldest = DateTime.UtcNow;
+        return blocked.Count == 0 && sources.Count > 0 ? null : new LoadedLists(new ParsedList(blocked, allowed), oldest, fromCache);
     }
 
     private static Task AppPathsWrite(string file, string text) => Task.Run(() => AppPaths.WriteAtomic(file, text));
