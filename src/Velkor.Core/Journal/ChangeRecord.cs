@@ -15,4 +15,7 @@ public sealed record ChangeRecord(
     DateTimeOffset At,
     string? Error = null);
 
-public sealed record ApplyResult(bool Applied, bool Simulated, string? Error);
+public sealed record ApplyResult(bool Applied, bool Simulated, string? Error, bool NotSupported = false);
+
+/// <summary>Lo lanza un cambio que no se puede hacer en este equipo: se informa como “no aplicado”, no como error.</summary>
+public sealed class ChangeNotSupportedException(string reason) : Exception(reason);

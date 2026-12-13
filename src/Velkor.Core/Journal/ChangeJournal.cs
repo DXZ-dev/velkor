@@ -52,7 +52,7 @@ public sealed class ChangeJournal
             {
                 try { change.Revert(before); } catch { /* se intentó dejarlo como estaba */ }
                 Put(record with { State = ChangeRecordState.Failed, Error = ex.Message });
-                return new ApplyResult(false, false, ex.Message);
+                return new ApplyResult(false, false, ex.Message, ex is ChangeNotSupportedException);
             }
 
             _live[record.Id] = change;
