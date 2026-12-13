@@ -58,7 +58,7 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <Border Style="{StaticResource RowSep}">
-                                        <Grid Margin="0,5">
+                                        <Grid Margin="0,3,10,3">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="26"/>
                                                 <ColumnDefinition Width="2*"/>

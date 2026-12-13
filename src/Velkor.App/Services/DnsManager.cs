@@ -73,7 +73,7 @@ public sealed class DnsManager(AppServices app)
         {
             do
             {
-                if (!app.Settings.P.DnsAuto) continue;
+                if (!app.Settings.GameMode.AutoDns) continue;
                 try
                 {
                     var ranking = await BenchmarkAsync(10, includeNearby: false, ct);

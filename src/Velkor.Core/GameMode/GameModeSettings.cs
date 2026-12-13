@@ -45,14 +45,12 @@ public sealed record AppSettings(
 
 /// <summary>Preferencias de las demás pantallas (DNS, Red, Rendimiento, Ajustes).</summary>
 public sealed record AppPrefs(
-    bool DnsAuto = false,
     string? DnsLastChange = null,
     string OverlayPosition = "ArribaDer",
     bool StartWithWindows = false,
     bool CloseToTray = true,
     bool NotifySpikes = true,
-    string? ProfileOverride = null,
-    bool FlushDnsOnGame = true)
+    string? ProfileOverride = null)
 {
     public static readonly AppPrefs Default = new();
 }

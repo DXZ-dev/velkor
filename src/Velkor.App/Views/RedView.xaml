@@ -1,0 +1,153 @@
+<UserControl x:Class="Velkor.App.Views.RedView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:Velkor.App.Controls">
+    <UserControl.Resources>
+        <Style x:Key="Stat" TargetType="Border" BasedOn="{StaticResource Card}">
+            <Setter Property="Margin" Value="0,0,12,0"/>
+            <Setter Property="Padding" Value="16,14"/>
+        </Style>
+    </UserControl.Resources>
+    <StackPanel>
+        <DockPanel Margin="0,0,0,16">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Style="{StaticResource Btn.Secondary}" Content="Restaurar" Command="{Binding RestoreCommand}" Margin="0,0,10,0"
+                        IsEnabled="{Binding HasChanges}"/>
+                <Border Background="{StaticResource B.TintAccent}" BorderBrush="{StaticResource B.Accent}" BorderThickness="1" CornerRadius="10" Padding="14,8">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Optimizar red para juegos" Style="{StaticResource T.Strong}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                        <CheckBox Style="{StaticResource Toggle}" IsChecked="{Binding OptimizeNetwork}"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+            <StackPanel>
+                <TextBlock Text="Red" Style="{StaticResource T.Display}"/>
+                <TextBlock Text="Menos picos de lag: tu juego primero y la tarjeta de red sin frenos" Style="{StaticResource T.Body2}"/>
+            </StackPanel>
+        </DockPanel>
+
+        <UniformGrid Columns="4" Margin="0,0,-12,14">
+            <Border Style="{StaticResource Stat}">
+                <StackPanel>
+                    <TextBlock Text="CONEXIÓN" Style="{StaticResource T.Overline}"/>
+                    <TextBlock Text="{Binding ConnText}" Style="{StaticResource T.Title}" Margin="0,6,0,2"/>
+                    <TextBlock Text="{Binding ConnSub}" Style="{StaticResource T.Caption}" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Stat}">
+                <StackPanel>
+                    <TextBlock Text="PING AL ROUTER" Style="{StaticResource T.Overline}"/>
+                    <TextBlock Text="{Binding RouterText}" Style="{StaticResource T.Title}" Margin="0,6,0,2"/>
+                    <TextBlock Text="{Binding RouterSub}" Style="{StaticResource T.Caption}" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Stat}">
+                <StackPanel>
+                    <TextBlock Text="VELOCIDAD DEL ENLACE" Style="{StaticResource T.Overline}"/>
+                    <TextBlock Text="{Binding LinkText}" Style="{StaticResource T.Title}" Margin="0,6,0,2"/>
+                    <TextBlock Text="entre tu PC y el router" Style="{StaticResource T.Caption}"/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Stat}">
+                <StackPanel>
+                    <TextBlock Text="DNS" Style="{StaticResource T.Overline}"/>
+                    <TextBlock Text="{Binding DnsText}" Style="{StaticResource T.Title}" Margin="0,6,0,2"/>
+                    <TextBlock Text="{Binding DnsSub}" Style="{StaticResource T.Caption}" FontFamily="{StaticResource F.Mono}"/>
+                </StackPanel>
+            </Border>
+        </UniformGrid>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition/>
+                <ColumnDefinition/>
+            </Grid.ColumnDefinitions>
+            <Border Style="{StaticResource Card}" Margin="0,0,6,0">
+                <StackPanel>
+                    <TextBlock Text="Prioridad para el juego" Style="{StaticResource T.Title}"/>
+                    <TextBlock Text="Se pone al abrir un juego y se quita al cerrarlo" Style="{StaticResource T.Caption}" Margin="0,2,0,10"/>
+                    <Border Style="{StaticResource RowSep}">
+                        <DockPanel Margin="0,8">
+                            <c:Chip DockPanel.Dock="Right" Text="Incluido" Tone="Good" Visibility="{Binding QosAvailable, Converter={StaticResource Vis}}"/>
+                            <c:Chip DockPanel.Dock="Right" Text="No en Windows Home" Tone="Neutral" Visibility="{Binding QosAvailable, Converter={StaticResource Vis}, ConverterParameter=not}"/>
+                            <StackPanel>
+                                <TextBlock Text="Paquetes del juego primero (QoS)" Style="{StaticResource T.Strong}"/>
+                                <TextBlock Text="Windows marca el tráfico del juego como urgente" Style="{StaticResource T.Caption}"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <Border Style="{StaticResource RowSep}">
+                        <DockPanel Margin="0,8">
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Toggle}" IsChecked="{Binding PauseDownloads}" VerticalAlignment="Center"/>
+                            <StackPanel>
+                                <TextBlock Text="Frenar descargas mientras juegas" Style="{StaticResource T.Strong}"/>
+                                <TextBlock Text="Steam, Epic, OneDrive y Windows Update esperan" Style="{StaticResource T.Caption}"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <Border Style="{StaticResource RowSep}">
+                        <DockPanel Margin="0,8">
+                            <c:Chip DockPanel.Dock="Right" Text="Incluido" Tone="Good" Visibility="{Binding IsWifi, Converter={StaticResource Vis}}"/>
+                            <c:Chip DockPanel.Dock="Right" Text="Usas cable" Tone="Neutral" Visibility="{Binding IsWifi, Converter={StaticResource Vis}, ConverterParameter=not}"/>
+                            <StackPanel>
+                                <TextBlock Text="Pausar la búsqueda de redes Wi-Fi" Style="{StaticResource T.Strong}"/>
+                                <TextBlock Text="Windows busca redes cada minuto y eso da picos" Style="{StaticResource T.Caption}"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <DockPanel Margin="0,8">
+                        <c:Chip DockPanel.Dock="Right" Text="Incluido" Tone="Good"/>
+                        <StackPanel>
+                            <TextBlock Text="Vaciar la caché DNS al abrir un juego" Style="{StaticResource T.Strong}"/>
+                            <TextBlock Text="Evita direcciones viejas de servidores" Style="{StaticResource T.Caption}"/>
+                        </StackPanel>
+                    </DockPanel>
+                </StackPanel>
+            </Border>
+            <Border Grid.Column="1" Style="{StaticResource Card}" Margin="6,0,0,0">
+                <StackPanel IsEnabled="{Binding IsBusy, Converter={StaticResource Not}}">
+                    <TextBlock Text="Tarjeta de red" Style="{StaticResource T.Title}"/>
+                    <TextBlock Text="Se queda puesto hasta que pulses Restaurar" Style="{StaticResource T.Caption}" Margin="0,2,0,10"/>
+                    <Border Style="{StaticResource RowSep}">
+                        <DockPanel Margin="0,8">
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Toggle}" IsChecked="{Binding NicPower}" VerticalAlignment="Center"/>
+                            <StackPanel>
+                                <TextBlock Text="Quitar el ahorro de energía" Style="{StaticResource T.Strong}"/>
+                                <TextBlock Text="La tarjeta no se duerme a mitad de partida" Style="{StaticResource T.Caption}"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <Border Style="{StaticResource RowSep}">
+                        <DockPanel Margin="0,8">
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Toggle}" IsChecked="{Binding NicIrq}" VerticalAlignment="Center"/>
+                            <StackPanel>
+                                <TextBlock Text="Sin moderación de interrupciones" Style="{StaticResource T.Strong}"/>
+                                <TextBlock Text="Cada paquete se atiende al momento (usa algo más de CPU)" Style="{StaticResource T.Caption}"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <Border Style="{StaticResource RowSep}">
+                        <DockPanel Margin="0,8">
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Toggle}" IsChecked="{Binding Tcp}" VerticalAlignment="Center"/>
+                            <StackPanel>
+                                <TextBlock Text="Ajustes TCP para juegos" Style="{StaticResource T.Strong}"/>
+                                <TextBlock Text="Sin espera de Nagle y sin freno multimedia de Windows" Style="{StaticResource T.Caption}"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <DockPanel Margin="0,8" Opacity="0.6">
+                        <c:Chip DockPanel.Dock="Right" Text="No recomendado" Tone="Warn"/>
+                        <StackPanel>
+                            <TextBlock Text="Forzar velocidad y dúplex" Style="{StaticResource T.Strong}"/>
+                            <TextBlock Text="Lo automático casi siempre es lo mejor" Style="{StaticResource T.Caption}"/>
+                        </StackPanel>
+                    </DockPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+        <DockPanel Margin="0,12,0,0">
+            <TextBlock DockPanel.Dock="Right" Text="Se guarda una copia antes de cambiar nada." Style="{StaticResource T.Caption}"/>
+            <TextBlock Text="{Binding Message}" Style="{StaticResource T.Body2}" Foreground="{StaticResource B.Accent}" TextWrapping="Wrap"/>
+        </DockPanel>
+    </StackPanel>
+</UserControl>

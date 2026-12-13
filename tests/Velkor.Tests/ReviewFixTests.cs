@@ -164,7 +164,7 @@ public class PrefsTests
         File.WriteAllText(path, File.ReadAllText(path).Replace("\"Prefs\": null", "\"X\": 1"));
         var loaded = new JsonSettingsStore(path).Load();
         Assert.NotNull(loaded.Prefs);
-        Assert.False(loaded.P.DnsAuto);
+        Assert.Null(loaded.P.DnsLastChange);
         Assert.True(loaded.P.CloseToTray);
     }
 }

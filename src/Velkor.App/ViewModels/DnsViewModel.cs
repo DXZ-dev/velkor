@@ -16,7 +16,7 @@ public sealed partial class DnsViewModel : ObservableObject
     public DnsViewModel(MainViewModel main)
     {
         _main = main;
-        AutoMode = main.Services.Settings.P.DnsAuto;
+        AutoMode = main.Services.Settings.GameMode.AutoDns;
         main.Services.DnsMgr.Changed += () => Application.Current?.Dispatcher.BeginInvoke(Load);
         Load();
         _ = MeasureAsync();
@@ -39,8 +39,9 @@ public sealed partial class DnsViewModel : ObservableObject
 
     partial void OnAutoModeChanged(bool value)
     {
-        var s = _main.Services.Settings;
-        if (s.P.DnsAuto != value) _main.Services.SaveSettings(s with { Prefs = s.P with { DnsAuto = value } });
+        // Es el mismo ajuste que “DNS automática” del Modo Juego.
+        var g = _main.Services.Settings.GameMode;
+        if (g.AutoDns != value) _main.Services.SaveGameMode(g with { AutoDns = value });
     }
 
     private void Load()

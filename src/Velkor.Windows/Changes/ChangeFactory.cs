@@ -63,8 +63,20 @@ public sealed class ChangeFactory(HardwareInfo hardware) : IChangeFactory
         if (s.CloseBackgroundApps)
             list.Add(PlannedChange.Of(new BackgroundAppsChange(), "Apps en segundo plano cerradas"));
 
-        if (s.OptimizeNetwork) list.Add(PlannedChange.Skip("Red optimizada", NextVersion));
-        if (s.AutoDns) list.Add(PlannedChange.Skip("DNS automática", NextVersion));
+        if (s.OptimizeNetwork)
+        {
+            list.Add(PlannedChange.Of(new FlushDnsChange(), "Caché DNS vaciada"));
+            string? exe = ctx.Pid is { } gp ? GpuPreferenceChange.ExePathOf(gp) : null;
+            if (exe is null)
+                list.Add(PlannedChange.Skip("Prioridad de red para el juego", "se aplica al abrir el juego"));
+            else if (!CapabilityRules.Check(Capability.QosPerAppPolicy, ctx.Os).Available)
+                list.Add(PlannedChange.Skip("Prioridad de red para el juego", "no disponible en Windows Home"));
+            else
+                list.Add(PlannedChange.Of(new GameQosChange(Path.GetFileName(exe)), "Paquetes del juego con prioridad (QoS)"));
+            if (WifiScanChange.WifiAdapter() is { } wifi)
+                list.Add(PlannedChange.Of(new WifiScanChange(wifi), "Búsqueda de redes Wi-Fi en pausa"));
+        }
+        if (s.AutoDns) list.Add(PlannedChange.Skip("DNS automática", "se cambia sola en la sección DNS, nunca con el juego abierto"));
         if (s.Overlay) list.Add(PlannedChange.Skip("Indicador de ping y FPS", NextVersion));
         return list;
     }
@@ -79,6 +91,11 @@ public sealed class ChangeFactory(HardwareInfo hardware) : IChangeFactory
         "closeapps" => new BackgroundAppsChange(),
         "gpu" => new GpuPreferenceChange(p),
         "dns" => DnsChange.FromParams(p),
+        "reg" => new RegistryTweakChange(p),
+        "nic" => NicPropertyChange.FromParams(p),
+        "qos" => new GameQosChange(p),
+        "wifiscan" => new WifiScanChange(p),
+        "flushdns" => new FlushDnsChange(),
         _ => null,
     };
 }

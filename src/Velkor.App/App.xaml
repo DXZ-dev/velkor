@@ -20,6 +20,7 @@
             <DataTemplate DataType="{x:Type vm:EnergyViewModel}"><v:EnergyView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:SettingsViewModel}"><v:SettingsView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:DnsViewModel}"><v:DnsView/></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:RedViewModel}"><v:RedView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:PlaceholderViewModel}"><v:PlaceholderView/></DataTemplate>
         </ResourceDictionary>
     </Application.Resources>

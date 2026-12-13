@@ -16,10 +16,27 @@ public sealed class ActivationProbe(HardwareInfo hw, PcProfile profile, IPinger 
     {
         ProbeKind.Pc => new ProbeResult(StepState.Done, DescribePc()),
         ProbeKind.Connection => await ConnectionAsync(ct),
-        ProbeKind.Dns => new ProbeResult(StepState.Skipped, ChangeFactory.NextVersion),
+        ProbeKind.Dns => await DnsAsync(ct),
         ProbeKind.Server => await ServerAsync(game, pid, ct),
         _ => new ProbeResult(StepState.Skipped, ""),
     };
+
+    /// <summary>10 consultas a tu DNS y a la conocida más rápida; solo informa (nunca se cambia con el juego abierto).</summary>
+    private static async Task<ProbeResult> DnsAsync(CancellationToken ct)
+    {
+        var current = Dns.DnsService.Current();
+        if (current.Primary == "—") return new ProbeResult(StepState.Skipped, "Sin conexión a la red");
+        var candidates = Velkor.Core.Dns.DnsProviders.Known.Where(k => k.Primary != current.Primary).Take(2).Prepend(current).ToList();
+        var measured = await Task.WhenAll(candidates.Select(async p =>
+            new Velkor.Core.Dns.DnsMeasurement(p, await Dns.DnsService.MeasureAsync(p.Primary, 10, ct))));
+        var ranking = Velkor.Core.Dns.DnsBenchmark.Rank(measured);
+        var cur = ranking.First(r => r.Provider == current);
+        var best = ranking[0];
+        if (cur.MedianMs is null) return new ProbeResult(StepState.Problem, $"Tu DNS ({current.Primary}) no responde bien");
+        if (best.Provider != current && best.MedianMs is { } b && cur.MedianMs - b >= 5)
+            return new ProbeResult(StepState.Problem, $"{current.Name}: {cur.MedianMs} ms · {best.Provider.Name} responde en {b} ms (cámbiala en DNS)");
+        return new ProbeResult(StepState.Done, $"{current.Name}: {cur.MedianMs} ms · ya es de las más rápidas");
+    }
 
     private string DescribePc()
     {
