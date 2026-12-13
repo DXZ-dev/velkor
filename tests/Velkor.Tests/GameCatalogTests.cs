@@ -5,7 +5,7 @@ namespace Velkor.Tests;
 public class GameCatalogTests
 {
     [Fact]
-    public void Catalog_Has38Games() => Assert.Equal(38, GameCatalog.LoadEmbedded().Games.Count);
+    public void Catalog_Has39Games() => Assert.Equal(39, GameCatalog.LoadEmbedded().Games.Count);
 
     [Fact]
     public void Match_IsCaseInsensitive_AndIgnoresPath()
@@ -72,4 +72,33 @@ public class RunningGamesTests
         Assert.Equal(0, ended);
         Assert.Null(r.Current);
     }
+}
+
+public class InstalledNameMatchTests
+{
+    private static readonly GameCatalog Catalog = GameCatalog.LoadEmbedded();
+
+    [Theory]
+    [InlineData("Call of Duty", "warzone")]
+    [InlineData("Call of Duty®", "warzone")]
+    [InlineData("VALORANT", "valorant")]
+    [InlineData("Battlefield™ 2042", "battlefield")]
+    [InlineData("EA SPORTS FC™ 25", "eafc")]
+    [InlineData("Overwatch", "overwatch")]
+    [InlineData("Tom Clancy's Rainbow Six® Siege X", "r6")]
+    [InlineData("Grand Theft Auto V Enhanced", "gta")]
+    [InlineData("Rust", "rust")]
+    [InlineData("Fortnite", "fortnite")]
+    [InlineData("Call of Duty®: Black Ops Cold War", "coldwar")]
+    public void Matches_LauncherDisplayNames(string displayName, string id) =>
+        Assert.Equal(id, Catalog.MatchInstalledName(displayName)?.Id);
+
+    [Theory]
+    [InlineData("RustDesk")]
+    [InlineData("Notepad++")]
+    [InlineData("Call of Duty Companion App")]
+    [InlineData("Halo")]
+    [InlineData("")]
+    public void DoesNotMatch_UnrelatedPrograms(string displayName) =>
+        Assert.Null(Catalog.MatchInstalledName(displayName));
 }

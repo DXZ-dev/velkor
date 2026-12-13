@@ -5,36 +5,62 @@ using Velkor.Core.Games;
 
 namespace Velkor.Windows.Games;
 
-/// <summary>Cuenta qué juegos del catálogo están instalados (Steam y Epic). Lo que no encuentra no cuenta.</summary>
+/// <summary>
+/// Cuenta qué juegos del catálogo están instalados: bibliotecas de Steam y Epic, y la lista de programas
+/// instalados de Windows (donde se registran Battle.net, EA app, Ubisoft Connect, Riot, Rockstar, GOG…).
+/// Lo que no encuentra no cuenta.
+/// </summary>
 public static partial class LibraryScanner
 {
     public static IReadOnlyList<GameEntry> FindInstalled(GameCatalog catalog)
     {
-        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var n in SteamNames()) names.Add(n);
-        foreach (var n in EpicNames()) names.Add(n);
-        return catalog.Games.Where(g => names.Any(n => Same(n, g))).ToList();
+        var found = new Dictionary<string, GameEntry>();
+        foreach (var n in SteamNames().Concat(EpicNames()).Concat(InstalledPrograms()))
+            if (catalog.MatchInstalledName(n) is { } g) found.TryAdd(g.Id, g);
+        return catalog.Games.Where(g => found.ContainsKey(g.Id)).ToList();
     }
 
     public static IReadOnlyList<string> Launchers()
     {
+        var programs = InstalledPrograms().ToList();
+        bool Has(string prefix) => programs.Any(p => p.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
         var found = new List<string>();
-        if (SteamRoot() is not null) found.Add("Steam");
-        if (Directory.Exists(EpicManifests)) found.Add("Epic Games");
-        if (Directory.Exists(Path.Combine(Pf86, "Battle.net"))) found.Add("Battle.net");
-        if (Directory.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Riot Games"))) found.Add("Riot");
-        if (Directory.Exists(Path.Combine(Pf, "EA Games")) || Directory.Exists(Path.Combine(Pf, "Electronic Arts"))) found.Add("EA");
-        if (Directory.Exists(Path.Combine(Pf86, "Ubisoft"))) found.Add("Ubisoft");
+        if (SteamRoot() is not null || Has("Steam")) found.Add("Steam");
+        if (Directory.Exists(EpicManifests) || Has("Epic Games Launcher")) found.Add("Epic Games");
+        if (Directory.Exists(Path.Combine(Pf86, "Battle.net")) || Has("Battle.net")) found.Add("Battle.net");
+        if (Directory.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Riot Games")) || Has("Riot Client")) found.Add("Riot");
+        if (Directory.Exists(Path.Combine(Pf, "Electronic Arts")) || Has("EA app")) found.Add("EA");
+        if (Directory.Exists(Path.Combine(Pf86, "Ubisoft")) || Has("Ubisoft Connect")) found.Add("Ubisoft");
+        if (Has("Rockstar Games Launcher")) found.Add("Rockstar");
+        if (Has("GOG GALAXY")) found.Add("GOG");
         return found;
     }
 
-    private static bool Same(string installed, GameEntry g)
+    /// <summary>Nombres de la lista de programas instalados (equipo 64 y 32 bits, y usuario).</summary>
+    private static IEnumerable<string> InstalledPrograms()
     {
-        string a = Normalize(installed), b = Normalize(g.Name);
-        return a == b || a.StartsWith(b, StringComparison.Ordinal) || b.StartsWith(a, StringComparison.Ordinal) && a.Length > 4;
+        const string Uninstall = @"Software\Microsoft\Windows\CurrentVersion\Uninstall";
+        var roots = new List<RegistryKey>();
+        try { roots.Add(RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64)); } catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Security.SecurityException) { }
+        try { roots.Add(RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry32)); } catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Security.SecurityException) { }
+        roots.Add(Registry.CurrentUser);
+        var names = new List<string>();
+        foreach (var root in roots.Distinct())
+        {
+            try
+            {
+                using var u = root.OpenSubKey(Uninstall);
+                if (u is null) continue;
+                foreach (var sub in u.GetSubKeyNames())
+                {
+                    using var k = u.OpenSubKey(sub);
+                    if (k?.GetValue("DisplayName") is string n && n.Length > 0) names.Add(n);
+                }
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Security.SecurityException) { }
+        }
+        return names;
     }
-
-    private static string Normalize(string s) => NonAlnum().Replace(s.ToLowerInvariant(), "");
 
     private static string Pf => Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
     private static string Pf86 => Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
@@ -87,5 +113,4 @@ public static partial class LibraryScanner
 
     [GeneratedRegex("\"path\"\\s+\"([^\"]+)\"")] private static partial Regex VdfPath();
     [GeneratedRegex("\"name\"\\s+\"([^\"]+)\"")] private static partial Regex VdfName();
-    [GeneratedRegex("[^a-z0-9]")] private static partial Regex NonAlnum();
 }

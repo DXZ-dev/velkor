@@ -59,6 +59,7 @@ public sealed class AppServices : IDisposable
 
         Journal = new ChangeJournal(new JsonJournalStore(), Settings.DryRun, ChangeFactory.Rehydrate);
         var pinger = new IcmpTcpPinger();
+        _pinger = pinger;
         var backup = new DryRunAwareBackup(new BackupService(Os.HasSystemRestore), () => Journal.DryRun);
         Orchestrator = new GameModeOrchestrator(Journal, backup, new ActivationProbe(Hardware, Profile, pinger, _locator), new ChangeFactory(Hardware));
         Monitor = new PingMonitor(pinger, TimeProvider.System);
@@ -80,7 +81,9 @@ public sealed class AppServices : IDisposable
 
         Monitor.Updated += s =>
         {
-            if (Recorder.Recording && Monitor.Samples.LastOrDefault() is { } last) Recorder.Observe(last, s.MedianMs);
+            var last = Monitor.Samples.LastOrDefault();
+            if (last is not null && Monitor.Target is { } target) _targets.Report(target, last.Ms);
+            if (Recorder.Recording && last is not null) Recorder.Observe(last, s.MedianMs);
             PingUpdated?.Invoke(s);
         };
         _ = Monitor.RunAsync(PingTarget, _cts.Token);
@@ -93,15 +96,43 @@ public sealed class AppServices : IDisposable
         });
     }
 
+    private readonly IPinger _pinger;
+    private readonly PingTargetSelector _targets = new(InternetProbe);
+    private readonly Dictionary<string, RegionTarget?> _regions = [];
+
     private IPAddress PingTarget()
     {
-        if (Running.Current is { } cur && _locator.FindServer(cur.Pid) is { } server)
+        var cur = Running.Current;
+        IPAddress? server = cur is { } c ? _locator.FindServer(c.Pid) : null;
+        RegionTarget? region = null;
+        if (cur is { Game: { PingRegions.Count: > 0 } g })
         {
-            PingTargetLabel = cur.Game.Name;
-            return server;
+            lock (_regions)
+                if (!_regions.TryGetValue(g.Id, out region)) { _regions[g.Id] = null; _ = MeasureRegionsAsync(g); }
         }
-        PingTargetLabel = "Internet";
-        return InternetProbe;
+        var t = _targets.Choose(cur?.Game, server, region);
+        PingTargetLabel = t.Label;
+        return t.Address;
+    }
+
+    /// <summary>Una sola vez por juego: mide cada región oficial y se queda con la más cercana.</summary>
+    private async Task MeasureRegionsAsync(GameEntry game)
+    {
+        var measured = new List<RegionMeasurement>();
+        foreach (var (name, host) in game.PingRegions!)
+        {
+            try
+            {
+                var ip = (await Dns.GetHostAddressesAsync(host, _cts.Token)).FirstOrDefault(a => a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork);
+                if (ip is null) continue;
+                var samples = new List<int?>();
+                for (int i = 0; i < 3; i++) samples.Add(await _pinger.PingAsync(ip, _cts.Token));
+                measured.Add(new RegionMeasurement(name, ip, samples));
+            }
+            catch (Exception e) when (e is System.Net.Sockets.SocketException or OperationCanceledException) { }
+        }
+        var best = RegionPicker.Closest(measured);
+        lock (_regions) _regions[game.Id] = best is null ? null : new RegionTarget(best.Name, best.Address);
     }
 
     public GameModeSettings CurrentGameSettings => SettingsResolver.For(Settings, Running.Current?.Game.Id);
