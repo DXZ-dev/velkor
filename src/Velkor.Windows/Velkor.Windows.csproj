@@ -7,4 +7,8 @@
   <ItemGroup>
     <ProjectReference Include="..\Velkor.Core\Velkor.Core.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="System.Management" Version="11.0.1" />
+    <PackageReference Include="System.ServiceProcess.ServiceController" Version="11.0.1" />
+  </ItemGroup>
 </Project>
