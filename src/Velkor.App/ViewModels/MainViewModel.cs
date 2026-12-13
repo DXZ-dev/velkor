@@ -28,7 +28,7 @@ public sealed partial class MainViewModel : ObservableObject
             new("red", "Red", "\uE701", false),
             new("dns", "DNS", "\uE774", false),
             new("diagnostico", "Diagnóstico", "\uE9D9", false),
-            new("ajustes", "Ajustes", "\uE713", false),
+            new("ajustes", "Ajustes", "\uE713", true),
         ];
         Navigate("inicio");
     }
@@ -64,6 +64,7 @@ public sealed partial class MainViewModel : ObservableObject
                 "inicio" => new InicioViewModel(this),
                 "juego" => new GameModeViewModel(this),
                 "energia" => new EnergyViewModel(this),
+                "ajustes" => new SettingsViewModel(this),
                 _ => new PlaceholderViewModel(entry.Title),
             };
             _views[key] = vm;

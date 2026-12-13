@@ -14,7 +14,7 @@ internal static class DebugScreenshot
     {
         Directory.CreateDirectory(folder);
         await Task.Delay(6000); // deja que lleguen pings y medidas
-        foreach (var key in new[] { "inicio", "juego", "energia", "dns" })
+        foreach (var key in new[] { "inicio", "juego", "energia", "ajustes", "dns" })
         {
             vm.Navigate(key);
             await Task.Delay(800);
