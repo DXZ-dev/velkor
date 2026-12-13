@@ -11,7 +11,8 @@ public class RegistryTweaksTests
         foreach (var v in RegistryTweaks.All.SelectMany(t => t.Values))
         {
             Assert.Contains(v.Hive, new[] { "HKLM", "HKCU" });
-            Assert.True(v.Path.StartsWith("SOFTWARE", StringComparison.OrdinalIgnoreCase) || v.Path.StartsWith(@"SYSTEM\CurrentControlSet\Services\Tcpip", StringComparison.OrdinalIgnoreCase),
+            Assert.True(v.Path.StartsWith("SOFTWARE", StringComparison.OrdinalIgnoreCase) || v.Path.StartsWith(@"SYSTEM\CurrentControlSet\Services\Tcpip", StringComparison.OrdinalIgnoreCase)
+                        || (v.Hive == "HKCU" && v.Path == @"System\GameConfigStore"),
                 $"ruta no permitida: {v.Path}");
         }
     }
@@ -33,5 +34,18 @@ public class RegistryTweaksTests
     public void Nagle_IsPerInterface()
     {
         Assert.All(RegistryTweaks.ById("nagle")!.Values, v => Assert.Contains("{iface}", v.Path));
+    }
+}
+
+public class FocusOptionsTests
+{
+    [Fact]
+    public void FocusOn_RespectsMasterAndPerOption()
+    {
+        var g = Velkor.Core.GameMode.GameModeSettings.Default;
+        Assert.True(g.FocusOn("game-dvr"));
+        Assert.False((g with { FocusOff = ["game-dvr"] }).FocusOn("game-dvr"));
+        Assert.True((g with { FocusOff = ["game-dvr"] }).FocusOn("priority"));
+        Assert.False((g with { FocusPc = false }).FocusOn("priority"));
     }
 }

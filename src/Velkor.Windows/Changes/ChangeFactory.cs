@@ -32,8 +32,9 @@ public sealed class ChangeFactory(HardwareInfo hardware) : IChangeFactory
             string game = ctx.Game?.Name ?? "el juego";
             if (ctx.Pid is { } pid)
             {
-                list.Add(PlannedChange.Of(new ProcessPriorityChange(pid), $"Prioridad alta para {game}"));
-                if (!hardware.DedicatedGpu)
+                if (s.FocusOn("priority")) list.Add(PlannedChange.Of(new ProcessPriorityChange(pid), $"Prioridad alta para {game}"));
+                if (!s.FocusOn("gpu")) { }
+                else if (!hardware.DedicatedGpu)
                     list.Add(PlannedChange.Skip("Gráfica dedicada", "tu PC usa gráficos integrados"));
                 else if (GpuPreferenceChange.ExePathOf(pid) is { } exe)
                 {
@@ -46,10 +47,15 @@ public sealed class ChangeFactory(HardwareInfo hardware) : IChangeFactory
                             "Gráfica dedicada guardada: Windows la usa desde la próxima vez que abras el juego"));
                 }
             }
-            else
+            else if (s.FocusOn("priority"))
             {
                 list.Add(PlannedChange.Skip("Prioridad alta", "se aplica al abrir el juego"));
             }
+            if (s.FocusOn("win-gamemode")) list.Add(PlannedChange.Of(new RegistryTweakChange("win-gamemode"), "Modo Juego de Windows encendido"));
+            if (s.FocusOn("game-dvr")) list.Add(PlannedChange.Of(new RegistryTweakChange("game-dvr"), "Grabación de Xbox Game Bar apagada"));
+            if (s.FocusOn("others")) list.Add(PlannedChange.Of(new BackgroundPriorityChange(), "Los demás programas con prioridad baja"));
+            if (s.FocusOn("standby") && ctx.Profile == PcProfile.Basico)
+                list.Add(PlannedChange.Of(new StandbyPurgeChange(), "Memoria en espera liberada"));
         }
 
         if (s.PauseDownloads)
@@ -100,6 +106,8 @@ public sealed class ChangeFactory(HardwareInfo hardware) : IChangeFactory
         "startup" => StartupDisableChange.FromParams(p),
         "service" => new ServiceManualChange(p),
         "hibernate" => new HibernateChange(),
+        "bgpriority" => new BackgroundPriorityChange(),
+        "standby" => new StandbyPurgeChange(),
         _ => null,
     };
 }

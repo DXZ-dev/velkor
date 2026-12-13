@@ -27,6 +27,13 @@ public static class RegistryTweaks
             [D("HKLM", @"SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces\{iface}", "TcpAckFrequency", 1),
              D("HKLM", @"SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces\{iface}", "TCPNoDelay", 1)]),
 
+        // Mientras juegas
+        new("win-gamemode", "Modo Juego de Windows", "Windows deja de hacer tareas pesadas en segundo plano",
+            [D("HKCU", @"Software\Microsoft\GameBar", "AutoGameModeEnabled", 1), D("HKCU", @"Software\Microsoft\GameBar", "AllowAutoGameMode", 1)]),
+        new("game-dvr", "Sin grabación de Xbox Game Bar", "Graba en segundo plano y quita FPS",
+            [D("HKCU", @"System\GameConfigStore", "GameDVR_Enabled", 0),
+             D("HKCU", @"Software\Microsoft\Windows\CurrentVersion\GameDVR", "AppCaptureEnabled", 0)]),
+
         // Privacidad
         new("telemetry", "Telemetría al mínimo", "Envía solo lo obligatorio",
             [D("HKLM", @"SOFTWARE\Policies\Microsoft\Windows\DataCollection", "AllowTelemetry", 1)]),

@@ -17,8 +17,12 @@ public sealed record GameModeSettings(
     bool CloseBackgroundApps,
     bool Overlay,
     bool SkipDialog,
-    bool AutoActivate)
+    bool AutoActivate,
+    IReadOnlyList<string>? FocusOff = null)
 {
+    /// <summary>Opciones de “Enfocar la PC” que el usuario apagó en Rendimiento.</summary>
+    public bool FocusOn(string id) => FocusPc && !(FocusOff ?? []).Contains(id);
+
     public static readonly GameModeSettings Default =
         new(PowerLevel.Maximo, true, true, true, true, false, true, false, true);
 }

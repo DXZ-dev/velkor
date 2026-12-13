@@ -29,3 +29,10 @@ public sealed class Inverse : IValueConverter
     public object Convert(object value, Type t, object parameter, CultureInfo c) => value is bool b ? !b : value;
     public object ConvertBack(object value, Type t, object parameter, CultureInfo c) => value is bool b ? !b : value;
 }
+
+/// <summary>value == parameter → true (para botones de opción).</summary>
+public sealed class EqualsToBool : IValueConverter
+{
+    public object Convert(object value, Type t, object parameter, CultureInfo c) => value?.ToString() == parameter?.ToString();
+    public object ConvertBack(object value, Type t, object parameter, CultureInfo c) => Binding.DoNothing;
+}

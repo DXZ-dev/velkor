@@ -29,7 +29,10 @@ public sealed class AppServices : IDisposable
 
     public OsInfo Os { get; }
     public HardwareInfo Hardware { get; }
-    public PcProfile Profile { get; }
+    public PcProfile DetectedProfile { get; }
+
+    /// <summary>El perfil detectado, o el que el usuario eligió en Rendimiento.</summary>
+    public PcProfile Profile => Enum.TryParse<PcProfile>(Settings.P.ProfileOverride, out var p) ? p : DetectedProfile;
     public AppSettings Settings { get; private set; }
     public ChangeJournal Journal { get; }
     public GameCatalog Catalog { get; } = GameCatalog.LoadEmbedded();
@@ -53,7 +56,7 @@ public sealed class AppServices : IDisposable
     {
         Os = new OsInfoReader().Read();
         Hardware = new WmiHardwareReader().Read();
-        Profile = ProfileClassifier.Classify(Hardware);
+        DetectedProfile = ProfileClassifier.Classify(Hardware);
         Settings = _settingsStore.Load();
         foreach (var g in Settings.CustomGames) Catalog.AddCustom(new GameEntry(g.Id, g.Name, [Path.GetFileName(g.ExePath)], "Agregado por ti"));
 
@@ -63,7 +66,7 @@ public sealed class AppServices : IDisposable
         var backup = Backup = new DryRunAwareBackup(
             new ThrottledBackup(new BackupService(Os.HasSystemRestore), new FileBackupStamp(), TimeProvider.System),
             () => Journal.DryRun);
-        Orchestrator = new GameModeOrchestrator(Journal, backup, new ActivationProbe(Hardware, Profile, pinger, _locator), new ChangeFactory(Hardware));
+        Orchestrator = new GameModeOrchestrator(Journal, backup, new ActivationProbe(Hardware, DetectedProfile, pinger, _locator), new ChangeFactory(Hardware));
         Monitor = new PingMonitor(pinger, TimeProvider.System);
         Recorder = new SessionRecorder(Sessions, TimeProvider.System);
         DnsMgr = new DnsManager(this);
