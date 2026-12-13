@@ -1,0 +1,48 @@
+using System.Text.Json.Serialization;
+
+namespace Velkor.Core.GameMode;
+
+[JsonConverter(typeof(JsonStringEnumConverter<PowerLevel>))]
+public enum PowerLevel { Normal, Alto, Maximo }
+
+public enum ActivationSource { Button, OptionsButton, Automatic }
+
+/// <summary>Configuración del Modo Juego. La ventana del botón y la pantalla Modo Juego editan la misma.</summary>
+public sealed record GameModeSettings(
+    PowerLevel Power,
+    bool FocusPc,
+    bool OptimizeNetwork,
+    bool AutoDns,
+    bool PauseDownloads,
+    bool CloseBackgroundApps,
+    bool Overlay,
+    bool SkipDialog,
+    bool AutoActivate)
+{
+    public static readonly GameModeSettings Default =
+        new(PowerLevel.Maximo, true, true, true, true, false, true, false, true);
+}
+
+public sealed record AppSettings(
+    GameModeSettings GameMode,
+    Dictionary<string, GameModeSettings> PerGame,
+    PowerLevel? PersistentPower,
+    bool DryRun,
+    List<CustomGame> CustomGames)
+{
+    public static AppSettings Default => new(GameModeSettings.Default, new(), null,
+#if DEBUG
+        true,
+#else
+        false,
+#endif
+        new());
+}
+
+public sealed record CustomGame(string Id, string Name, string ExePath);
+
+public interface ISettingsStore
+{
+    AppSettings Load();
+    void Save(AppSettings settings);
+}
