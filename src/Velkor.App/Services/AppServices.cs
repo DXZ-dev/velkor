@@ -66,11 +66,14 @@ public sealed class AppServices : IDisposable
         Orchestrator = new GameModeOrchestrator(Journal, backup, new ActivationProbe(Hardware, Profile, pinger, _locator), new ChangeFactory(Hardware));
         Monitor = new PingMonitor(pinger, TimeProvider.System);
         Recorder = new SessionRecorder(Sessions, TimeProvider.System);
+        DnsMgr = new DnsManager(this);
     }
+
+    public DnsManager DnsMgr { get; }
 
     public void Start()
     {
-        StartupReverted = Journal.RevertPendingOnStartup();
+        StartupReverted = Journal.RevertPendingOnStartup(ChangeJournal.IsPersistentSession);
         if (Settings.PersistentPower is { } p) ApplyPersistentPower(p);
 
         _locator.Start();
@@ -89,6 +92,8 @@ public sealed class AppServices : IDisposable
             PingUpdated?.Invoke(s);
         };
         _ = Monitor.RunAsync(PingTarget, _cts.Token);
+
+        _ = DnsMgr.RunAutoAsync(_cts.Token);
 
         _ = Task.Run(() =>
         {

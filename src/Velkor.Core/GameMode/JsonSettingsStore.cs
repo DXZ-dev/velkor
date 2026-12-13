@@ -14,7 +14,7 @@ public sealed class JsonSettingsStore(string path) : ISettingsStore
         {
             var s = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(path), Json);
             if (s?.GameMode is null) throw new JsonException("vacío");
-            return s with { PerGame = s.PerGame ?? new(), CustomGames = s.CustomGames ?? new() };
+            return s with { PerGame = s.PerGame ?? new(), CustomGames = s.CustomGames ?? new(), Prefs = s.Prefs ?? AppPrefs.Default };
         }
         catch (JsonException)
         {

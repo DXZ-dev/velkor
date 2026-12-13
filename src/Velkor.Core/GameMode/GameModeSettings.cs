@@ -28,7 +28,8 @@ public sealed record AppSettings(
     Dictionary<string, GameModeSettings> PerGame,
     PowerLevel? PersistentPower,
     bool DryRun,
-    List<CustomGame> CustomGames)
+    List<CustomGame> CustomGames,
+    AppPrefs? Prefs = null)
 {
     public static AppSettings Default => new(GameModeSettings.Default, new(), null,
 #if DEBUG
@@ -36,7 +37,24 @@ public sealed record AppSettings(
 #else
         false,
 #endif
-        new());
+        new(), AppPrefs.Default);
+
+    /// <summary>Nunca null (un settings.json viejo no lo trae).</summary>
+    public AppPrefs P => Prefs ?? AppPrefs.Default;
+}
+
+/// <summary>Preferencias de las demás pantallas (DNS, Red, Rendimiento, Ajustes).</summary>
+public sealed record AppPrefs(
+    bool DnsAuto = false,
+    string? DnsLastChange = null,
+    string OverlayPosition = "ArribaDer",
+    bool StartWithWindows = false,
+    bool CloseToTray = true,
+    bool NotifySpikes = true,
+    string? ProfileOverride = null,
+    bool FlushDnsOnGame = true)
+{
+    public static readonly AppPrefs Default = new();
 }
 
 public sealed record CustomGame(string Id, string Name, string ExePath);

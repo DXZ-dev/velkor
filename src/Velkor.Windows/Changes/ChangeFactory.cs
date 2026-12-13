@@ -78,6 +78,7 @@ public sealed class ChangeFactory(HardwareInfo hardware) : IChangeFactory
         "downloads" => new DownloadThrottleChange(p == "qos"),
         "closeapps" => new BackgroundAppsChange(),
         "gpu" => new GpuPreferenceChange(p),
+        "dns" => DnsChange.FromParams(p),
         _ => null,
     };
 }

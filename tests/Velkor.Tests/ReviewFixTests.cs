@@ -1,4 +1,5 @@
 using System.Net;
+using Velkor.Core.GameMode;
 using Velkor.Core.Games;
 using Velkor.Core.Journal;
 using Velkor.Core.Network;
@@ -118,5 +119,52 @@ public class ReviewFixTests
     private sealed class MemoryStamp : IBackupStamp
     {
         public DateTimeOffset? Last { get; set; }
+    }
+}
+
+public class PersistentSessionTests
+{
+    [Fact]
+    public void Startup_KeepsPersistentSessions_RevertsGameSessions()
+    {
+        var store = new InMemoryJournalStore();
+        var j1 = new ChangeJournal(store, false, (_, _) => null);
+        var dns = new FakeChange("dns"); var game = new FakeChange("game");
+        j1.Apply(dns, "persistente:dns");
+        j1.Apply(game, "20261213-juego");
+        var revived = new List<string>();
+        var j2 = new ChangeJournal(store, false, (k, p) => { revived.Add(p); return new FakeChange(p); });
+        int n = j2.RevertPendingOnStartup(ChangeJournal.IsPersistentSession);
+        Assert.Equal(1, n);
+        Assert.Equal(["game"], revived);
+        Assert.Contains(j2.History, h => h.SessionId == "persistente:dns" && h.State == ChangeRecordState.Active);
+    }
+
+    [Fact]
+    public void ActiveIn_ListsActiveRecordsOfASession()
+    {
+        var j = new ChangeJournal(new InMemoryJournalStore(), false, (_, _) => null);
+        j.Apply(new FakeChange("a"), "persistente:red");
+        j.Apply(new FakeChange("b"), "persistente:red");
+        j.RevertKind("persistente:red", "fake", "a");
+        Assert.Equal(["b"], j.ActiveIn("persistente:red").Select(r => r.Params));
+    }
+}
+
+public class PrefsTests
+{
+    [Fact]
+    public void OldSettingsFile_WithoutPrefs_LoadsDefaults()
+    {
+        string dir = Path.Combine(Path.GetTempPath(), "velkor-prefs-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        string path = Path.Combine(dir, "settings.json");
+        var old = AppSettings.Default with { Prefs = null };
+        new JsonSettingsStore(path).Save(old);
+        File.WriteAllText(path, File.ReadAllText(path).Replace("\"Prefs\": null", "\"X\": 1"));
+        var loaded = new JsonSettingsStore(path).Load();
+        Assert.NotNull(loaded.Prefs);
+        Assert.False(loaded.P.DnsAuto);
+        Assert.True(loaded.P.CloseToTray);
     }
 }

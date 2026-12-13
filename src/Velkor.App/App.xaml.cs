@@ -1,3 +1,4 @@
+using Velkor.Windows;
 using System.Windows;
 using System.Windows.Threading;
 using Velkor.App.Services;
@@ -15,8 +16,18 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
-        _single = new Mutex(true, "Velkor.SingleInstance", out bool first);
-        if (!first) { Shutdown(); return; }
+#if DEBUG
+        // Capturas de prueba: datos aparte (modo prueba) y sin chocar con el Velkor que el usuario tenga abierto.
+        bool shotMode = e.Args.Contains("--screenshot");
+        if (shotMode) AppPaths.Root = Path.Combine(Path.GetTempPath(), "velkor-shots-data");
+#else
+        const bool shotMode = false;
+#endif
+        if (!shotMode)
+        {
+            _single = new Mutex(true, "Velkor.SingleInstance", out bool first);
+            if (!first) { Shutdown(); return; }
+        }
 
         DispatcherUnhandledException += OnUnhandled;
         // Errores en otros hilos (eventos de procesos, ping): se deshace el Modo Juego antes de cerrar.

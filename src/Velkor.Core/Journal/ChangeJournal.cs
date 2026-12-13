@@ -94,13 +94,27 @@ public sealed class ChangeJournal
         }
     }
 
-    /// <summary>Al arrancar: deshace lo que quedó activo si la app se cerró de golpe.</summary>
-    public int RevertPendingOnStartup()
+    /// <summary>Prefijo de las sesiones que el usuario dejó puestas a propósito (DNS, red, Windows): no se deshacen al arrancar.</summary>
+    public const string PersistentPrefix = "persistente:";
+
+    public static bool IsPersistentSession(string sessionId) => sessionId.StartsWith(PersistentPrefix, StringComparison.Ordinal);
+
+    /// <summary>Cambios activos de una sesión, en el orden en que se aplicaron.</summary>
+    public IReadOnlyList<ChangeRecord> ActiveIn(string sessionId)
+    {
+        lock (_gate)
+            return _history.Where(h => h.SessionId == sessionId && h.State is ChangeRecordState.Active or ChangeRecordState.Simulated)
+                .OrderBy(h => h.Sequence).ToList();
+    }
+
+    /// <summary>Al arrancar: deshace lo que quedó activo si la app se cerró de golpe (menos lo que <paramref name="keep"/> conserva).</summary>
+    public int RevertPendingOnStartup(Func<string, bool>? keep = null)
     {
         lock (_gate)
         {
             var targets = _history
                 .Where(h => h.State is ChangeRecordState.Active or ChangeRecordState.Pending)
+                .Where(h => keep is null || h.State == ChangeRecordState.Pending || !keep(h.SessionId))
                 .OrderByDescending(h => h.Sequence)
                 .ToList();
             var errors = RevertRecords(targets);

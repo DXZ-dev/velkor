@@ -14,12 +14,17 @@ internal static class DebugScreenshot
     {
         Directory.CreateDirectory(folder);
         await Task.Delay(6000); // deja que lleguen pings y medidas
-        foreach (var key in new[] { "inicio", "juego", "energia", "ajustes", "dns" })
+        // VELKOR_SHOTS=dns,red → solo esas pantallas y sin la ventana de activación.
+        string? only = Environment.GetEnvironmentVariable("VELKOR_SHOTS");
+        var keys = only?.Split(',', StringSplitOptions.RemoveEmptyEntries) ?? ["inicio", "juego", "energia", "ajustes", "dns"];
+        int wait = int.TryParse(Environment.GetEnvironmentVariable("VELKOR_SHOT_WAIT"), out var w) ? w : 800;
+        foreach (var key in keys)
         {
             vm.Navigate(key);
-            await Task.Delay(800);
+            await Task.Delay(wait);
             Save(window, Path.Combine(folder, key + ".png"));
         }
+        if (only is not null) { exit(); return; }
         var dvm = new ActivateDialogViewModel(vm.Services);
         var dlg = new ActivateDialog(dvm) { Owner = window };
         dlg.Show();
