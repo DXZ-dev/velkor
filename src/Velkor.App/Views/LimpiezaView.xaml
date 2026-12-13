@@ -1,0 +1,102 @@
+<UserControl x:Class="Velkor.App.Views.LimpiezaView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:Velkor.App.Controls">
+    <DockPanel>
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,16">
+            <Button DockPanel.Dock="Right" Style="{StaticResource Btn.Secondary}" Content="Analizar de nuevo" Command="{Binding ScanCommand}"
+                    IsEnabled="{Binding IsBusy, Converter={StaticResource Not}}" VerticalAlignment="Center"/>
+            <StackPanel>
+                <TextBlock Text="Limpieza" Style="{StaticResource T.Display}"/>
+                <TextBlock Text="Borra la basura de Windows sin tocar tus documentos ni tus juegos" Style="{StaticResource T.Body2}"/>
+            </StackPanel>
+        </DockPanel>
+
+        <Border DockPanel.Dock="Top" Style="{StaticResource Card}" Margin="0,0,0,12">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Style="{StaticResource Btn.Primary}" Content="{Binding CleanText}" Command="{Binding CleanCommand}"
+                        IsEnabled="{Binding CanClean}" VerticalAlignment="Center"/>
+                <StackPanel DockPanel.Dock="Left" Margin="0,0,24,0" VerticalAlignment="Center">
+                    <TextBlock Text="SE PUEDE LIBERAR" Style="{StaticResource T.Overline}"/>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="{Binding TotalNumber}" Style="{StaticResource T.MetricXL}"/>
+                        <TextBlock Text="{Binding TotalUnit}" Style="{StaticResource T.Caption}" VerticalAlignment="Bottom" Margin="6,0,0,10"/>
+                    </StackPanel>
+                </StackPanel>
+                <Border Background="{StaticResource B.TintAccent}" CornerRadius="10" Padding="14,10" Margin="0,0,16,0" VerticalAlignment="Center">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xEA18;" Style="{StaticResource T.Icon}" Foreground="{StaticResource B.Accent}" Margin="0,0,8,0"/>
+                            <TextBlock Text="Limpieza segura" Style="{StaticResource T.Strong}" Foreground="{StaticResource B.Accent}"/>
+                        </StackPanel>
+                        <TextBlock Style="{StaticResource T.Caption}" TextWrapping="Wrap" Margin="0,4,0,0"
+                                   Text="Nunca toca documentos, juegos, programas ni el registro. Las actualizaciones y drivers viejos se quitan con las herramientas oficiales de Windows, no borrando carpetas a mano."/>
+                    </StackPanel>
+                </Border>
+            </DockPanel>
+        </Border>
+
+        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Message}" Style="{StaticResource T.Body2}" Foreground="{StaticResource B.Accent}" TextWrapping="Wrap" Margin="0,10,0,0"/>
+
+        <Border Style="{StaticResource Card}" Padding="16,12">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="Qué se va a limpiar" Style="{StaticResource T.Title}" Margin="4,0,0,6"/>
+                <ScrollViewer>
+                    <ItemsControl ItemsSource="{Binding Groups}" IsEnabled="{Binding IsBusy, Converter={StaticResource Not}}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource RowSep}">
+                                    <StackPanel Margin="0,4,8,4">
+                                        <DockPanel>
+                                            <CheckBox Style="{StaticResource Check}" IsChecked="{Binding IsChecked}" VerticalAlignment="Center" Margin="4,0,10,0"/>
+                                            <Button Style="{StaticResource Btn.Chrome}" Width="22" Height="22" Command="{Binding ToggleCommand}" Margin="0,0,8,0">
+                                                <TextBlock FontSize="10">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock" BasedOn="{StaticResource T.Icon}">
+                                                            <Setter Property="Text" Value="&#xE76C;"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsExpanded}" Value="True"><Setter Property="Text" Value="&#xE70D;"/></DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </Button>
+                                            <Border Width="32" Height="32" CornerRadius="8" Background="{StaticResource B.TintAccent}" Margin="0,0,12,0">
+                                                <TextBlock Text="{Binding Glyph}" Style="{StaticResource T.Icon}" Foreground="{StaticResource B.Accent}" HorizontalAlignment="Center"/>
+                                            </Border>
+                                            <Grid DockPanel.Dock="Right" Width="110" VerticalAlignment="Center">
+                                                <c:Chip Text="Seguro" Tone="Good" HorizontalAlignment="Right" Visibility="{Binding Risky, Converter={StaticResource Vis}, ConverterParameter=not}"/>
+                                                <c:Chip Text="No recomendado" Tone="Warn" HorizontalAlignment="Right" Visibility="{Binding Risky, Converter={StaticResource Vis}}"/>
+                                            </Grid>
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding SizeText}" Style="{StaticResource T.Mono}" Width="90" TextAlignment="Right" VerticalAlignment="Center" Margin="0,0,16,0"/>
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Title}" Style="{StaticResource T.Strong}"/>
+                                                <TextBlock Text="{Binding Subtitle}" Style="{StaticResource T.Caption}" TextTrimming="CharacterEllipsis"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                        <ItemsControl ItemsSource="{Binding Items}" Margin="34,4,0,0" Visibility="{Binding IsExpanded, Converter={StaticResource Vis}}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <DockPanel Margin="0,4">
+                                                        <CheckBox Style="{StaticResource Check}" IsChecked="{Binding IsChecked}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                                        <Grid DockPanel.Dock="Right" Width="110" VerticalAlignment="Center">
+                                                            <c:Chip Text="{Binding SafetyText}" Tone="{Binding SafetyTone}" HorizontalAlignment="Right"/>
+                                                        </Grid>
+                                                        <TextBlock DockPanel.Dock="Right" Text="{Binding SizeText}" Style="{StaticResource T.Mono}" Width="90" TextAlignment="Right" VerticalAlignment="Center" Margin="0,0,16,0"/>
+                                                        <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
+                                                            <Run Text="{Binding Title, Mode=OneWay}" Foreground="{StaticResource B.Text}"/><Run Text="   "/><Run Text="{Binding Detail, Mode=OneWay}" Foreground="{StaticResource B.Text2}" FontSize="11"/>
+                                                        </TextBlock>
+                                                    </DockPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+    </DockPanel>
+</UserControl>

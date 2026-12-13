@@ -1,0 +1,176 @@
+using System.Runtime.InteropServices;
+using Microsoft.Win32;
+using Velkor.Core.Cleanup;
+using Velkor.Core.Journal;
+using Velkor.Windows.Changes;
+
+namespace Velkor.Windows.Cleanup;
+
+/// <summary>-1 = no se puede saber antes (DISM): se mide por el espacio libre después.</summary>
+public sealed record CleanScan(CleanItem Item, long Bytes);
+
+/// <summary>
+/// Mide y limpia. Solo borra dentro de las carpetas de la lista, nunca sigue enlaces (junctions),
+/// salta archivos en uso y usa las herramientas oficiales de Windows para actualizaciones y drivers.
+/// </summary>
+public static partial class CleanupEngine
+{
+    private static string SystemDrive => Environment.GetEnvironmentVariable("SystemDrive") ?? "C:";
+    private static string DriverStore => Path.Combine(Environment.SystemDirectory, "DriverStore", "FileRepository");
+
+    public static CleanScan Scan(CleanItem item)
+    {
+        try
+        {
+            return new CleanScan(item, item.Method switch
+            {
+                CleanMethod.Folders or CleanMethod.WindowsOld or CleanMethod.DeliveryOptimization => item.Paths.Sum(p => FolderSize(Expand(p), item.Pattern)),
+                CleanMethod.RecycleBin => RecycleBinSize(),
+                CleanMethod.OldDrivers => OldDrivers().Sum(d => d.Bytes),
+                _ => -1,
+            });
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ChangeNotSupportedException or TimeoutException) { return new CleanScan(item, 0); }
+    }
+
+    /// <summary>Limpia y devuelve los bytes liberados (medidos de verdad).</summary>
+    public static long Clean(CleanItem item, IProgress<string>? progress)
+    {
+        long freeBefore = FreeBytes();
+        progress?.Report(item.Title + "…");
+        switch (item.Method)
+        {
+            case CleanMethod.Folders:
+                foreach (var p in item.Paths) DeleteContents(Expand(p), item.Pattern);
+                break;
+            case CleanMethod.RecycleBin:
+                SHEmptyRecycleBin(0, null, 0x1 | 0x2 | 0x4);
+                break;
+            case CleanMethod.Dism:
+                progress?.Report("Componentes reemplazados (DISM, puede tardar varios minutos)…");
+                CommandRunner.Run(Path.Combine(Environment.SystemDirectory, "dism.exe"),
+                    ["/Online", "/Cleanup-Image", "/StartComponentCleanup", "/NoRestart"], 45 * 60 * 1000);
+                break;
+            case CleanMethod.DeliveryOptimization:
+                var r = CommandRunner.PowerShell("Delete-DeliveryOptimizationCache -Force -ErrorAction Stop");
+                if (r.ExitCode != 0) foreach (var p in item.Paths) DeleteContents(Expand(p), "*");
+                break;
+            case CleanMethod.OldDrivers:
+                foreach (var d in OldDrivers())
+                    // Sin /force: Windows se niega si algún dispositivo usa ese driver.
+                    CommandRunner.Run(Path.Combine(Environment.SystemDirectory, "pnputil.exe"), ["/delete-driver", d.Package.Published], 120000);
+                break;
+            case CleanMethod.WindowsOld:
+                CleanWindowsOld();
+                break;
+        }
+        return Math.Max(0, FreeBytes() - freeBefore);
+    }
+
+    public sealed record OldDriver(DriverPackage Package, long Bytes);
+
+    public static IReadOnlyList<OldDriver> OldDrivers()
+    {
+        var r = CommandRunner.Run(Path.Combine(Environment.SystemDirectory, "pnputil.exe"), ["/enum-drivers"], 60000);
+        if (r.ExitCode != 0) return [];
+        var old = DriverPackages.OldVersions(DriverPackages.Parse(r.Output));
+        if (!Directory.Exists(DriverStore)) return old.Select(o => new OldDriver(o, 0)).ToList();
+        var folders = Directory.GetDirectories(DriverStore);
+        return old.Select(o =>
+        {
+            string prefix = Path.GetFileNameWithoutExtension(o.Original) + ".inf_";
+            long bytes = 0;
+            foreach (var f in folders.Where(f => Path.GetFileName(f).StartsWith(prefix, StringComparison.OrdinalIgnoreCase)))
+            {
+                string inf = Path.Combine(f, o.Original);
+                try
+                {
+                    if (File.Exists(inf) && DriverPackages.InfVersion(File.ReadAllText(inf)) == o.Version)
+                    { bytes = FolderSize(f, "*"); break; }
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+            }
+            return new OldDriver(o, bytes);
+        }).ToList();
+    }
+
+
+    private static void CleanWindowsOld()
+    {
+        string cleanmgr = Path.Combine(Environment.SystemDirectory, "cleanmgr.exe");
+        if (!File.Exists(cleanmgr)) throw new ChangeNotSupportedException("Tu Windows no trae el Liberador de espacio");
+        const string key = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\VolumeCaches\Previous Installations";
+        using (var k = Registry.LocalMachine.OpenSubKey(key, writable: true))
+        {
+            if (k is null) throw new ChangeNotSupportedException("No hay un Windows anterior que quitar");
+            k.SetValue("StateFlags0042", 2, RegistryValueKind.DWord);
+        }
+        try { CommandRunner.Run(cleanmgr, ["/sagerun:42"], 60 * 60 * 1000); }
+        finally
+        {
+            using var k = Registry.LocalMachine.OpenSubKey(key, writable: true);
+            k?.DeleteValue("StateFlags0042", throwOnMissingValue: false);
+        }
+    }
+
+    private static string Expand(string p) => Environment.ExpandEnvironmentVariables(p.Replace("%SYSTEMDRIVE%", SystemDrive));
+
+    private static long FreeBytes()
+    {
+        try { return new DriveInfo(SystemDrive).AvailableFreeSpace; } catch (Exception e) when (e is IOException or ArgumentException) { return 0; }
+    }
+
+    private static readonly EnumerationOptions Walk = new()
+    {
+        RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint,
+    };
+
+    public static long FolderSize(string dir, string pattern)
+    {
+        if (!Directory.Exists(dir)) return 0;
+        long total = 0;
+        foreach (var f in new DirectoryInfo(dir).EnumerateFiles(pattern, Walk))
+        {
+            try { total += f.Length; } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        }
+        return total;
+    }
+
+    /// <summary>Borra lo de dentro (no la carpeta). Lo que está en uso se salta. Nunca entra en enlaces.</summary>
+    public static void DeleteContents(string dir, string pattern)
+    {
+        if (!Directory.Exists(dir)) return;
+        var root = new DirectoryInfo(dir);
+        if (root.Attributes.HasFlag(FileAttributes.ReparsePoint)) return;
+        foreach (var f in root.EnumerateFiles(pattern, Walk))
+        {
+            try
+            {
+                if (f.Attributes.HasFlag(FileAttributes.ReadOnly)) f.Attributes &= ~FileAttributes.ReadOnly;
+                f.Delete();
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        }
+        if (pattern != "*") return;
+        foreach (var d in root.EnumerateDirectories("*", Walk).OrderByDescending(d => d.FullName.Length))
+        {
+            try { if (!d.EnumerateFileSystemInfos().Any()) d.Delete(); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        }
+    }
+
+    private static long RecycleBinSize()
+    {
+        var info = new ShQueryRbInfo { cbSize = Marshal.SizeOf<ShQueryRbInfo>() };
+        return SHQueryRecycleBin(null, ref info) == 0 ? info.i64Size : 0;
+    }
+
+    [StructLayout(LayoutKind.Sequential, Pack = 4)]
+    private struct ShQueryRbInfo { public int cbSize; public long i64Size; public long i64NumItems; }
+
+    [LibraryImport("shell32.dll", EntryPoint = "SHQueryRecycleBinW", StringMarshalling = StringMarshalling.Utf16)]
+    private static partial int SHQueryRecycleBin(string? rootPath, ref ShQueryRbInfo info);
+
+    [LibraryImport("shell32.dll", EntryPoint = "SHEmptyRecycleBinW", StringMarshalling = StringMarshalling.Utf16)]
+    private static partial int SHEmptyRecycleBin(nint hwnd, string? rootPath, uint flags);
+}

@@ -128,6 +128,12 @@
                             <Setter TargetName="box" Property="BorderBrush" Value="{StaticResource B.Accent}"/>
                             <Setter TargetName="tick" Property="Visibility" Value="Visible"/>
                         </Trigger>
+                        <Trigger Property="IsChecked" Value="{x:Null}">
+                            <Setter TargetName="box" Property="Background" Value="{StaticResource B.Accent}"/>
+                            <Setter TargetName="box" Property="BorderBrush" Value="{StaticResource B.Accent}"/>
+                            <Setter TargetName="tick" Property="Text" Value="&#xE738;"/>
+                            <Setter TargetName="tick" Property="Visibility" Value="Visible"/>
+                        </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>

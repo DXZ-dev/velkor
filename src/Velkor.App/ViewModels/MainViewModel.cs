@@ -23,7 +23,7 @@ public sealed partial class MainViewModel : ObservableObject
             new("juego", "Modo Juego", "\uE7FC", true),
             new("rendimiento", "Rendimiento", "\uE950", false),
             new("energia", "Energía", "\uE945", true),
-            new("limpieza", "Limpieza", "\uE74D", false),
+            new("limpieza", "Limpieza", "\uE74D", true),
             new("windows", "Windows", "\uEA18", false),
             new("red", "Red", "\uE701", true),
             new("dns", "DNS", "\uE774", true),
@@ -67,6 +67,7 @@ public sealed partial class MainViewModel : ObservableObject
                 "ajustes" => new SettingsViewModel(this),
                 "dns" => new DnsViewModel(this),
                 "red" => new RedViewModel(this),
+                "limpieza" => new LimpiezaViewModel(this),
                 "diagnostico" => new DiagnosticoViewModel(this),
                 _ => new PlaceholderViewModel(entry.Title),
             };

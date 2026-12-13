@@ -21,6 +21,7 @@
             <DataTemplate DataType="{x:Type vm:SettingsViewModel}"><v:SettingsView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:DnsViewModel}"><v:DnsView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:RedViewModel}"><v:RedView/></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:LimpiezaViewModel}"><v:LimpiezaView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:DiagnosticoViewModel}"><v:DiagnosticoView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:PlaceholderViewModel}"><v:PlaceholderView/></DataTemplate>
         </ResourceDictionary>
