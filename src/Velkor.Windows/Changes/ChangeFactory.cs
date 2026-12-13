@@ -36,7 +36,15 @@ public sealed class ChangeFactory(HardwareInfo hardware) : IChangeFactory
                 if (!hardware.DedicatedGpu)
                     list.Add(PlannedChange.Skip("Gráfica dedicada", "tu PC usa gráficos integrados"));
                 else if (GpuPreferenceChange.ExePathOf(pid) is { } exe)
-                    list.Add(PlannedChange.Of(new GpuPreferenceChange(exe), "Gráfica dedicada para el juego"));
+                {
+                    // Windows lee esta preferencia al arrancar el juego: con el juego ya abierto solo sirve
+                    // para la próxima vez. Por eso se guarda de forma permanente y se dice así.
+                    if (GpuPreferenceChange.IsDedicated(exe))
+                        list.Add(PlannedChange.Skip("Gráfica dedicada", "ya estaba elegida para este juego"));
+                    else
+                        list.Add(PlannedChange.Of(new GpuPreferenceChange(exe),
+                            "Gráfica dedicada guardada: Windows la usa desde la próxima vez que abras el juego"));
+                }
             }
             else
             {

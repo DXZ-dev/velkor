@@ -13,6 +13,7 @@ public sealed class GameModeOrchestrator(ChangeJournal journal, IBackupService b
     private readonly SemaphoreSlim _gate = new(1, 1);
 
     public bool IsActive => _sessionId is not null;
+    public string? SessionId => _sessionId;
     public ActivationReport? LastReport { get; private set; }
 
     public async Task<ActivationReport> ActivateAsync(GameModeContext ctx, IProgress<ActivationStep> progress, CancellationToken ct)

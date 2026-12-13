@@ -19,6 +19,9 @@ public partial class App : Application
         if (!first) { Shutdown(); return; }
 
         DispatcherUnhandledException += OnUnhandled;
+        // Errores en otros hilos (eventos de procesos, ping): se deshace el Modo Juego antes de cerrar.
+        AppDomain.CurrentDomain.UnhandledException += (_, _) => RevertQuietly();
+        TaskScheduler.UnobservedTaskException += (_, a) => a.SetObserved();
         _services = new AppServices();
         if (!CapabilityRules.IsSupportedOs(_services.Os))
         {
@@ -39,18 +42,42 @@ public partial class App : Application
 #endif
     }
 
+    private int _exiting;
+
     public void ExitApp()
     {
-        _services?.Shutdown();
+        if (Interlocked.Exchange(ref _exiting, 1) == 1) return;
+        RevertQuietly();
         _tray?.Dispose();
         _services?.Dispose();
         Shutdown();
     }
 
+    /// <summary>Apagar o cerrar sesión con Velkor en la bandeja: se deshace el Modo Juego antes.</summary>
+    protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
+    {
+        RevertQuietly();
+        base.OnSessionEnding(e);
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        RevertQuietly();
+        base.OnExit(e);
+    }
+
+    private int _reverted;
+
+    private void RevertQuietly()
+    {
+        if (Interlocked.Exchange(ref _reverted, 1) == 1) return;
+        try { _services?.Shutdown(); } catch (Exception) { /* al arrancar se revierte lo que quede */ }
+    }
+
     private void OnUnhandled(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
         // Nunca se deja el Modo Juego aplicado si algo falla.
-        try { _services?.Shutdown(); } catch { /* seguimos cerrando */ }
+        RevertQuietly();
         MessageBox.Show($"Velkor encontró un error y deshizo el Modo Juego.\n\n{e.Exception.Message}", "Velkor",
             MessageBoxButton.OK, MessageBoxImage.Error);
         e.Handled = true;

@@ -60,7 +60,9 @@ public sealed class AppServices : IDisposable
         Journal = new ChangeJournal(new JsonJournalStore(), Settings.DryRun, ChangeFactory.Rehydrate);
         var pinger = new IcmpTcpPinger();
         _pinger = pinger;
-        var backup = new DryRunAwareBackup(new BackupService(Os.HasSystemRestore), () => Journal.DryRun);
+        var backup = new DryRunAwareBackup(
+            new ThrottledBackup(new BackupService(Os.HasSystemRestore), new FileBackupStamp(), TimeProvider.System),
+            () => Journal.DryRun);
         Orchestrator = new GameModeOrchestrator(Journal, backup, new ActivationProbe(Hardware, Profile, pinger, _locator), new ChangeFactory(Hardware));
         Monitor = new PingMonitor(pinger, TimeProvider.System);
         Recorder = new SessionRecorder(Sessions, TimeProvider.System);
@@ -81,9 +83,9 @@ public sealed class AppServices : IDisposable
 
         Monitor.Updated += s =>
         {
+            if (Monitor.Target is { } target) _targets.Report(target, Monitor.LastResult);
             var last = Monitor.Samples.LastOrDefault();
-            if (last is not null && Monitor.Target is { } target) _targets.Report(target, last.Ms);
-            if (Recorder.Recording && last is not null) Recorder.Observe(last, s.MedianMs);
+            if (Recorder.Recording && last is not null && s.HasData) Recorder.Observe(last, s.MedianMs);
             PingUpdated?.Invoke(s);
         };
         _ = Monitor.RunAsync(PingTarget, _cts.Token);
@@ -155,14 +157,25 @@ public sealed class AppServices : IDisposable
 
     private async void OnFirstGameStarted(GameEntry game, int pid)
     {
-        Recorder.Start(game, ActivationProbe.ActiveConnection().Kind);
-        var s = SettingsResolver.For(Settings, game.Id);
-        if (s.AutoActivate || Orchestrator.IsActive)
+        // async void: cualquier error aquí tumbaría la app sin deshacer nada, así que se atrapa todo.
+        try
         {
-            await Task.Delay(TimeSpan.FromSeconds(3)); // deja que el juego arranque
-            await ActivateAsync(s, new Progress<ActivationStep>(), CancellationToken.None);
+            Recorder.Start(game, ActivationProbe.ActiveConnection().Kind);
+            var s = SettingsResolver.For(Settings, game.Id);
+            if (s.AutoActivate || Orchestrator.IsActive)
+            {
+                await Task.Delay(TimeSpan.FromSeconds(3), _cts.Token); // deja que el juego arranque
+                if (!Running.IsRunning(pid)) return; // se cerró en esos 3 s: no se activa nada
+                await ActivateAsync(s, new Progress<ActivationStep>(), _cts.Token);
+                if (Running.Current is null) Deactivate(); // se cerró mientras se activaba
+            }
         }
-        StateChanged?.Invoke();
+        catch (OperationCanceledException) { }
+        catch (Exception)
+        {
+            try { Deactivate(); } catch (Exception) { /* ya se intentó dejarlo todo como estaba */ }
+        }
+        finally { StateChanged?.Invoke(); }
     }
 
     private void OnLastGameExited()
@@ -184,6 +197,9 @@ public sealed class AppServices : IDisposable
     /// <summary>Energía “hasta que yo lo detenga”. null = detener y volver al plan anterior.</summary>
     public void SetPersistentPower(PowerLevel? level)
     {
+        // Si el Modo Juego tiene el plan de energía, se le quita primero: así la energía fija guarda
+        // el plan de verdad de antes (no el del juego) y al cerrar el juego no se pierde.
+        if (Orchestrator.SessionId is { } gameSession) Journal.RevertKind(gameSession, "power");
         Journal.RevertSession(EnergySession);
         if (level is { } l && l != PowerLevel.Normal) ApplyPersistentPower(l);
         SaveSettings(Settings with { PersistentPower = level is PowerLevel.Normal ? null : level });
@@ -227,4 +243,24 @@ internal sealed class DryRunAwareBackup(IBackupService inner, Func<bool> dryRun)
     public Task<BackupResult> CreateAsync(string label, CancellationToken ct = default) => dryRun()
         ? Task.FromResult(new BackupResult(true, "Modo prueba", "Modo prueba: no se cambió nada, no hizo falta copia"))
         : inner.CreateAsync(label, ct);
+}
+
+/// <summary>Hora del último punto de restauración, en %LOCALAPPDATA%\Velkor\backups\ultimo-punto.txt.</summary>
+internal sealed class FileBackupStamp : IBackupStamp
+{
+    private static string File => Path.Combine(AppPaths.Backups, "ultimo-punto.txt");
+
+    public DateTimeOffset? Last
+    {
+        get
+        {
+            try { return DateTimeOffset.TryParse(System.IO.File.ReadAllText(File), out var t) ? t : null; }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
+        }
+        set
+        {
+            try { AppPaths.WriteAtomic(File, value?.ToString("O") ?? ""); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        }
+    }
 }

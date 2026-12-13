@@ -33,14 +33,14 @@ public class PingMonitorTests
     }
 
     [Fact]
-    public async Task NullPings_ProduceLossNotSpikes()
+    public async Task NullPings_AfterFirstAnswer_ProduceLossNotSpikes()
     {
         var time = new ManualTime();
-        var m = new PingMonitor(new FakePinger((int?)null), time);
+        var m = new PingMonitor(new FakePinger(30, null, null, null, null), time);
         for (int i = 0; i < 5; i++) { await m.TickAsync(IPAddress.Loopback, default); time.Now = time.Now.AddSeconds(1); }
-        Assert.Equal(100.0, m.Stats.LossPercent);
+        Assert.Equal(80.0, m.Stats.LossPercent);
         Assert.Equal(0, m.Stats.Spikes);
-        Assert.False(m.Stats.HasData);
+        Assert.Null(m.Stats.CurrentMs);
     }
 
     [Fact]

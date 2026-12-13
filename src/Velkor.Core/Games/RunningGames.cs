@@ -14,6 +14,11 @@ public sealed class RunningGames
         get { lock (_gate) return _running.Count == 0 ? null : (_running.Last().Value, _running.Last().Key); }
     }
 
+    public bool IsRunning(int pid)
+    {
+        lock (_gate) return _running.ContainsKey(pid);
+    }
+
     public void OnStarted(int pid, GameEntry game)
     {
         bool first;

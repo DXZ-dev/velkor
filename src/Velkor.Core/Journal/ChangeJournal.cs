@@ -33,7 +33,13 @@ public sealed class ChangeJournal
     {
         lock (_gate)
         {
-            var before = change.Capture();
+            ChangeState before;
+            try { before = change.Capture(); }
+            catch (Exception ex)
+            {
+                // No se pudo leer el estado actual: no se toca nada (Windows modificado, powercfg ausente…).
+                return new ApplyResult(false, false, ex.Message, ex is ChangeNotSupportedException);
+            }
             var record = new ChangeRecord(Guid.NewGuid(), ++_sequence, sessionId, change.Kind, change.Params,
                 change.Group, change.Description, before.Json, ChangeRecordState.Pending, DateTimeOffset.Now);
             Put(record);
@@ -68,6 +74,20 @@ public sealed class ChangeJournal
         {
             var targets = _history
                 .Where(h => h.SessionId == sessionId && h.State is ChangeRecordState.Active or ChangeRecordState.Simulated or ChangeRecordState.Pending)
+                .OrderByDescending(h => h.Sequence)
+                .ToList();
+            return RevertRecords(targets);
+        }
+    }
+
+    /// <summary>Deshace solo los cambios de un tipo (y parámetros) dentro de una sesión.</summary>
+    public IReadOnlyList<string> RevertKind(string sessionId, string kind, string? parameters = null)
+    {
+        lock (_gate)
+        {
+            var targets = _history
+                .Where(h => h.SessionId == sessionId && h.Kind == kind && (parameters is null || h.Params == parameters)
+                            && h.State is ChangeRecordState.Active or ChangeRecordState.Simulated or ChangeRecordState.Pending)
                 .OrderByDescending(h => h.Sequence)
                 .ToList();
             return RevertRecords(targets);
