@@ -22,4 +22,12 @@
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
   </ItemGroup>
+  <!-- Icono de Velkor: el .exe, la barra de tareas y la bandeja -->
+  <PropertyGroup>
+    <ApplicationIcon>Assets\Velkor.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="Assets\Velkor.ico" />
+    <EmbeddedResource Include="Assets\Velkor.ico" LogicalName="Velkor.ico" />
+  </ItemGroup>
 </Project>

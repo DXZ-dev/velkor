@@ -1,5 +1,4 @@
 using System.Drawing;
-using System.Drawing.Drawing2D;
 using System.Windows;
 using Velkor.App.ViewModels;
 using Velkor.Core.GameMode;
@@ -38,21 +37,12 @@ public sealed class TrayIcon : IDisposable
         w.Activate();
     }
 
+    /// <summary>El mismo Velkor.ico del .exe, al tamaño que pide la bandeja.</summary>
     private static Icon MakeIcon()
     {
-        using var bmp = new Bitmap(32, 32);
-        using (var g = Graphics.FromImage(bmp))
-        {
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            using var bg = new SolidBrush(Color.FromArgb(0x22, 0xE5, 0xA0));
-            using var path = new GraphicsPath();
-            path.AddArc(0, 0, 12, 12, 180, 90); path.AddArc(19, 0, 12, 12, 270, 90);
-            path.AddArc(19, 19, 12, 12, 0, 90); path.AddArc(0, 19, 12, 12, 90, 90);
-            g.FillPath(bg, path);
-            using var fg = new SolidBrush(Color.FromArgb(0x06, 0x12, 0x0D));
-            g.FillPolygon(fg, new PointF[] { new(18, 4), new(8, 18), new(15, 18), new(13, 28), new(24, 13), new(17, 13) });
-        }
-        return Icon.FromHandle(bmp.GetHicon());
+        using var s = typeof(TrayIcon).Assembly.GetManifestResourceStream("Velkor.ico")
+            ?? throw new InvalidOperationException("Falta Velkor.ico");
+        return new Icon(s, Forms.SystemInformation.SmallIconSize);
     }
 
     public void Dispose()
