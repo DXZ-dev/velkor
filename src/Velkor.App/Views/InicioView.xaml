@@ -60,6 +60,10 @@
                                 <TextBlock Text="ms" Style="{StaticResource T.Body2}" FontSize="18" VerticalAlignment="Bottom" Margin="8,0,0,12"/>
                                 <c:Chip Text="{Binding PingChip}" Tone="{Binding PingTone}" Margin="12,0,0,10" VerticalAlignment="Bottom"/>
                             </StackPanel>
+                            <TextBlock Text="{Binding PingNote}" Style="{StaticResource T.Caption}" TextWrapping="Wrap" MaxWidth="330" HorizontalAlignment="Left"
+                                       Visibility="{Binding PingNote, Converter={StaticResource Vis}}"/>
+                            <ComboBox Style="{StaticResource Combo}" ItemsSource="{Binding Regions}" SelectedItem="{Binding SelectedRegion}" HorizontalAlignment="Left"
+                                      MinWidth="160" Margin="0,8,0,0" Visibility="{Binding HasRegions, Converter={StaticResource Vis}}"/>
                         </StackPanel>
                     </DockPanel>
                     <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">

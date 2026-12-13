@@ -131,17 +131,27 @@ public sealed class AppServices : IDisposable
     }
 
     /// <summary>Una sola vez por juego: mide cada región oficial y se queda con la más cercana.</summary>
+    /// <summary>La región elegida a mano para un juego cambió: se vuelve a decidir a dónde medir.</summary>
+    public void ResetRegion(string gameId)
+    {
+        lock (_regions) _regions.Remove(gameId);
+    }
+
     private async Task MeasureRegionsAsync(GameEntry game)
     {
         var measured = new List<RegionMeasurement>();
-        foreach (var (name, host) in game.PingRegions!)
+        // Elegida a mano (la misma que en el juego): solo esa. Si no, todas y se queda la más cercana.
+        var regions = Settings.P.PingRegion?.GetValueOrDefault(game.Id) is { } chosen && game.PingRegions!.ContainsKey(chosen)
+            ? game.PingRegions.Where(r => r.Key == chosen)
+            : game.PingRegions!;
+        foreach (var (name, host) in regions)
         {
             try
             {
                 var ip = (await Dns.GetHostAddressesAsync(host, _cts.Token)).FirstOrDefault(a => a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork);
                 if (ip is null) continue;
                 var samples = new List<int?>();
-                for (int i = 0; i < 3; i++) samples.Add(await _pinger.PingAsync(ip, _cts.Token));
+                for (int i = 0; i < 6; i++) samples.Add(await _pinger.PingAsync(ip, _cts.Token));
                 measured.Add(new RegionMeasurement(name, ip, samples));
             }
             catch (Exception e) when (e is System.Net.Sockets.SocketException or OperationCanceledException) { }

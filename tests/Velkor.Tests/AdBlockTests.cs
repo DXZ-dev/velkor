@@ -216,3 +216,14 @@ public class AdBlockStatsTests
         Assert.Equal(1, s.Blocked);
     }
 }
+
+public class RegionPickerMedianTests
+{
+    [Fact]
+    public void OneSpike_DoesNotPushToFartherRegion()
+    {
+        var a = new Velkor.Core.Network.RegionMeasurement("NA-East", System.Net.IPAddress.Loopback, [43, 44, 210, 43, 45, 44]);
+        var b = new Velkor.Core.Network.RegionMeasurement("NA-Central", System.Net.IPAddress.Loopback, [52, 52, 53, 52, 51, 52]);
+        Assert.Equal("NA-East", Velkor.Core.Network.RegionPicker.Closest([a, b])!.Name);
+    }
+}

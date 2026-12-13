@@ -54,7 +54,11 @@ public sealed record AppPrefs(
     bool StartWithWindows = false,
     bool CloseToTray = true,
     bool NotifySpikes = true,
-    string? ProfileOverride = null)
+    string? ProfileOverride = null,
+    Dictionary<string, string>? PingRegion = null,
+    bool AdBlock = false,
+    string? AdBlockUpstream = null,
+    List<string>? AdBlockAllowed = null)
 {
     public static readonly AppPrefs Default = new();
 }

@@ -46,12 +46,12 @@ public sealed class PingTargetSelector(IPAddress internet)
 
 public static class RegionPicker
 {
-    /// <summary>La región con menor ping medio entre las que respondieron; null si ninguna.</summary>
+    /// <summary>La región con menor ping mediano entre las que respondieron (un pico suelto no cuenta); null si ninguna.</summary>
     public static RegionMeasurement? Closest(IEnumerable<RegionMeasurement> measured) =>
         measured
-            .Select(m => (m, ok: m.Samples.Where(x => x is not null).Select(x => x!.Value).ToList()))
+            .Select(m => (m, ok: m.Samples.Where(x => x is not null).Select(x => x!.Value).Order().ToList()))
             .Where(t => t.ok.Count > 0)
-            .OrderBy(t => t.ok.Average())
+            .OrderBy(t => t.ok[t.ok.Count / 2])
             .Select(t => t.m)
             .FirstOrDefault();
 }

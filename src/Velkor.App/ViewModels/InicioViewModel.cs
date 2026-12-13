@@ -33,6 +33,42 @@ public sealed partial class InicioViewModel : ObservableObject
 
     [ObservableProperty] public partial string PingValue { get; set; } = "—";
     [ObservableProperty] public partial string PingTarget { get; set; } = "PING EN VIVO";
+    [ObservableProperty] public partial string PingNote { get; set; } = "";
+
+    public const string AutoRegion = "Región automática";
+    public ObservableCollection<string> Regions { get; } = [];
+    [ObservableProperty] public partial string? SelectedRegion { get; set; }
+    [ObservableProperty] public partial bool HasRegions { get; set; }
+    private string? _regionGame;
+    private bool _loadingRegions;
+
+    /// <summary>Si el juego abierto publica regiones de ping, se puede elegir la misma que en el juego.</summary>
+    private void LoadRegions()
+    {
+        var game = _main.Services.Running.Current?.Game;
+        if (game?.Id == _regionGame) return;
+        _regionGame = game?.Id;
+        _loadingRegions = true;
+        Regions.Clear();
+        HasRegions = game?.PingRegions is { Count: > 0 };
+        if (HasRegions)
+        {
+            Regions.Add(AutoRegion);
+            foreach (var r in game!.PingRegions!.Keys) Regions.Add(r);
+            SelectedRegion = _main.Services.Settings.P.PingRegion?.GetValueOrDefault(game.Id) ?? AutoRegion;
+        }
+        _loadingRegions = false;
+    }
+
+    partial void OnSelectedRegionChanged(string? value)
+    {
+        if (_loadingRegions || _regionGame is null || value is null) return;
+        var svc = _main.Services;
+        var map = new Dictionary<string, string>(svc.Settings.P.PingRegion ?? []);
+        if (value == AutoRegion) map.Remove(_regionGame); else map[_regionGame] = value;
+        svc.SaveSettings(svc.Settings with { Prefs = svc.Settings.P with { PingRegion = map } });
+        svc.ResetRegion(_regionGame);
+    }
     [ObservableProperty] public partial string Jitter { get; set; } = "—";
     [ObservableProperty] public partial string Loss { get; set; } = "—";
     [ObservableProperty] public partial string Spikes { get; set; } = "0";
@@ -62,7 +98,13 @@ public sealed partial class InicioViewModel : ObservableObject
     private void OnPing(PingStats s)
     {
         var svc = _main.Services;
+        LoadRegions();
         PingTarget = $"PING EN VIVO · {svc.PingTargetLabel.ToUpperInvariant()}";
+        // Cuando el servidor de la partida no responde al ping (Fortnite en AWS) se mide la red hasta la región del juego:
+        // el juego enseña algo más porque suma lo que tarda su servidor en procesar cada paquete.
+        PingNote = svc.PingTargetLabel.Contains("· región", StringComparison.Ordinal)
+            ? "Ping de red hasta la región. El juego suele marcar unos ms más (suma lo que tarda su servidor). Elige la misma región que en el juego."
+            : "";
         PingValue = s.CurrentMs?.ToString() ?? "—";
         Jitter = s.JitterMs is { } j ? $"{j} ms" : "—";
         Loss = s.HasData || s.LossPercent > 0 ? $"{s.LossPercent:0.#} %" : "—";
@@ -106,9 +148,19 @@ public sealed partial class InicioViewModel : ObservableObject
         Status.Add(svc.Settings.PersistentPower is { } p
             ? new("\uE945", "Energía", p == PowerLevel.Maximo ? "Máximo rendimiento fijo" : "Alto rendimiento fijo", "Fijo", ChipTone.Good)
             : new("\uE945", "Energía", "Cambia solo mientras juegas", "OK", ChipTone.Good));
-        Status.Add(new("\uE701", "Red y DNS", "Próxima versión", "Pronto", ChipTone.Neutral));
-        Status.Add(new("\uE74D", "Limpieza", "Próxima versión", "Pronto", ChipTone.Neutral));
-        Status.Add(new("\uEA18", "Windows", "Próxima versión", "Pronto", ChipTone.Neutral));
+        // Estado real de cada sección (lo que Velkor tiene puesto ahora mismo en Windows).
+        string? dns = svc.DnsMgr.AppliedName;
+        int red = svc.Journal.ActiveIn(RedViewModel.Session).Count;
+        string redDetail = (dns is null ? "DNS de tu proveedor" : $"DNS {dns}") + (red > 0 ? $" · {red} ajustes de red" : "")
+                           + (svc.Settings.GameMode.AutoDns ? " · automática" : "");
+        Status.Add(dns is not null || red > 0
+            ? new("\uE701", "Red y DNS", redDetail, "Activo", ChipTone.Good)
+            : new("\uE701", "Red y DNS", redDetail, svc.Settings.GameMode.AutoDns ? "Auto" : "Revisar", ChipTone.Info));
+        Status.Add(new("\uE74D", "Limpieza", "Mira cuánto espacio puedes liberar", "Ver", ChipTone.Info));
+        int win = svc.Journal.ActiveIn(WindowsViewModel.Session).Count;
+        Status.Add(win > 0
+            ? new("\uEA18", "Windows", $"{win} mejoras aplicadas", "Activo", ChipTone.Good)
+            : new("\uEA18", "Windows", "Telemetría y apps sin optimizar todavía", "Revisar", ChipTone.Warn));
 
         RecentSessions.Clear();
         foreach (var s in svc.Sessions.Recent(5).Reverse())
