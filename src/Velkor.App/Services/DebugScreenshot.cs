@@ -41,6 +41,18 @@ internal static class DebugScreenshot
                 g.Close();
                 continue;
             }
+            if (key == "bufferbloat")
+            {
+                vm.Navigate("diagnostico");
+                var bd = (DiagnosticoViewModel)vm.CurrentView!;
+                await bd.RunBloatCommand.ExecuteAsync(null);
+                await Task.Delay(500);
+                if (window.Content is FrameworkElement fe)
+                    foreach (var sv in FindAll<System.Windows.Controls.ScrollViewer>(fe)) sv.ScrollToEnd();
+                await Task.Delay(500);
+                Save(window, Path.Combine(folder, key + ".png"));
+                continue;
+            }
             vm.Navigate(key);
             if (vm.CurrentView is DiagnosticoViewModel d) await d.RunCommand.ExecuteAsync(null);
             await Task.Delay(wait);
@@ -59,6 +71,16 @@ internal static class DebugScreenshot
         Save(dlg, Path.Combine(folder, "dialogo-3.png"));
         dlg.Close();
         exit();
+    }
+
+    private static IEnumerable<T> FindAll<T>(DependencyObject root) where T : DependencyObject
+    {
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var c = VisualTreeHelper.GetChild(root, i);
+            if (c is T t) yield return t;
+            foreach (var x in FindAll<T>(c)) yield return x;
+        }
     }
 
     private static void Save(Window w, string path)

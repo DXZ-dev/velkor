@@ -65,6 +65,9 @@ En 30 segundos recorre el camino de tus datos (PC → router → proveedor → i
 
 ![Diagnóstico](docs/screenshots/diagnostico.png)
 
+### 📶 Prueba de bufferbloat
+En Diagnóstico: en 25 segundos mide tu ping en reposo, con la descarga llena y con la subida llena, y te pone nota (A+ a F). Si sale mal, te dice qué opción activar en tu router (QoS/SQM) y qué límites poner, calculados con tu propia velocidad.
+
 ### 🔄 Actualizaciones
 Velkor revisa GitHub al abrirse y cada 6 horas. Si hay versión nueva te avisa, te enseña las novedades y la instala con un clic: comprueba que el archivo sea idéntico al publicado (SHA-256), guarda una copia de la versión anterior y se vuelve a abrir solo.
 

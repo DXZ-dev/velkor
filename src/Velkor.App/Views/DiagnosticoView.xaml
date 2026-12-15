@@ -133,6 +133,59 @@
                             </Border>
                         </StackPanel>
                     </Border>
+
+                    <!-- Prueba de bufferbloat -->
+                    <Border Style="{StaticResource Card}" Margin="0,12,0,0">
+                        <StackPanel>
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Style="{StaticResource Btn.Primary}" Content="Probar (25 s)" Command="{Binding RunBloatCommand}"
+                                        VerticalAlignment="Top" IsEnabled="{Binding BloatBusy, Converter={StaticResource Not}}"/>
+                                <StackPanel Margin="0,0,12,0">
+                                    <TextBlock Text="Prueba de bufferbloat" Style="{StaticResource T.Title}"/>
+                                    <TextBlock Style="{StaticResource T.Caption}" TextWrapping="Wrap"
+                                               Text="Mide si tu ping sube o se pierden paquetes cuando alguien en casa descarga o sube algo. Es la causa más común de lag “de repente”. Llena tu conexión unos 25 s (no la hagas jugando)."/>
+                                </StackPanel>
+                            </DockPanel>
+                            <StackPanel Margin="0,12,0,0" Visibility="{Binding BloatBusy, Converter={StaticResource Vis}}">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding BloatLive}" Style="{StaticResource T.Mono}"/>
+                                    <TextBlock Text="{Binding BloatStage}" Style="{StaticResource T.Body2}"/>
+                                </DockPanel>
+                                <ProgressBar Style="{StaticResource Meter}" Value="{Binding BloatProgress}" Maximum="100" Margin="0,8,0,0"/>
+                            </StackPanel>
+                            <StackPanel Margin="0,14,0,0" Visibility="{Binding HasBloat, Converter={StaticResource Vis}}">
+                                <DockPanel>
+                                    <Border DockPanel.Dock="Left" Width="64" Height="64" CornerRadius="14" Background="{StaticResource B.Surface2}" Margin="0,0,14,0">
+                                        <TextBlock Text="{Binding BloatGrade}" Style="{StaticResource T.Display}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <c:Chip Text="Nota" Tone="{Binding BloatTone}" HorizontalAlignment="Left"/>
+                                        <TextBlock Text="{Binding BloatVerdict}" Style="{StaticResource T.Strong}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+                                <UniformGrid Columns="3" Margin="0,14,0,0">
+                                    <StackPanel>
+                                        <TextBlock Text="EN REPOSO" Style="{StaticResource T.Overline}"/>
+                                        <TextBlock Text="{Binding BloatIdle}" Style="{StaticResource T.MetricM}"/>
+                                    </StackPanel>
+                                    <StackPanel>
+                                        <TextBlock Text="BAJANDO A TOPE" Style="{StaticResource T.Overline}"/>
+                                        <TextBlock Text="{Binding BloatDown}" Style="{StaticResource T.MetricM}"/>
+                                        <TextBlock Text="{Binding BloatDownDetail}" Style="{StaticResource T.Caption}"/>
+                                    </StackPanel>
+                                    <StackPanel>
+                                        <TextBlock Text="SUBIENDO A TOPE" Style="{StaticResource T.Overline}"/>
+                                        <TextBlock Text="{Binding BloatUp}" Style="{StaticResource T.MetricM}"/>
+                                        <TextBlock Text="{Binding BloatUpDetail}" Style="{StaticResource T.Caption}"/>
+                                    </StackPanel>
+                                </UniformGrid>
+                                <Border Background="{StaticResource B.TintWarn}" CornerRadius="10" Padding="14,10" Margin="0,14,0,0"
+                                        Visibility="{Binding BloatNeedsFix, Converter={StaticResource Vis}}">
+                                    <TextBlock Text="{Binding BloatAdvice}" Style="{StaticResource T.Caption}" Foreground="{StaticResource B.Text}" TextWrapping="Wrap"/>
+                                </Border>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
             </ScrollViewer>
 
