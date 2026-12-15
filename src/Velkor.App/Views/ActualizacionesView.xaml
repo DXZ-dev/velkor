@@ -1,0 +1,69 @@
+<UserControl x:Class="Velkor.App.Views.ActualizacionesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:Velkor.App.Controls">
+    <DockPanel>
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,16">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Style="{StaticResource Btn.Secondary}" Content="Ver en GitHub" Command="{Binding OpenPageCommand}" Margin="0,0,10,0"/>
+                <Button Style="{StaticResource Btn.Secondary}" Content="Buscar ahora" Command="{Binding CheckCommand}"
+                        IsEnabled="{Binding IsBusy, Converter={StaticResource Not}}"/>
+            </StackPanel>
+            <StackPanel>
+                <TextBlock Text="Actualizaciones" Style="{StaticResource T.Display}"/>
+                <TextBlock Text="{Binding CurrentText}" Style="{StaticResource T.Body2}"/>
+            </StackPanel>
+        </DockPanel>
+
+        <!-- Versión nueva -->
+        <Border DockPanel.Dock="Top" Style="{StaticResource Card}" Background="{StaticResource B.TintAccent}" BorderBrush="{StaticResource B.Accent}" Margin="0,0,0,12"
+                Visibility="{Binding HasUpdate, Converter={StaticResource Vis}}">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Style="{StaticResource Btn.Primary}" Content="Descargar e instalar" Command="{Binding InstallCommand}"
+                        VerticalAlignment="Top" IsEnabled="{Binding IsBusy, Converter={StaticResource Not}}"/>
+                <StackPanel Margin="0,0,16,0">
+                    <c:Chip Text="Nueva versión" Tone="Good" HorizontalAlignment="Left"/>
+                    <TextBlock Text="{Binding UpdateTitle}" Style="{StaticResource T.Title}" Margin="0,8,0,6"/>
+                    <TextBlock Text="{Binding UpdateNotes}" Style="{StaticResource T.Body2}" TextWrapping="Wrap"/>
+                    <ProgressBar Style="{StaticResource Meter}" Value="{Binding Progress}" Maximum="100" Margin="0,12,0,0"
+                                 Visibility="{Binding IsDownloading, Converter={StaticResource Vis}}"/>
+                    <TextBlock Text="Se comprueba que el archivo sea idéntico al publicado. Tus ajustes y cambios se conservan." Style="{StaticResource T.Caption}" Margin="0,8,0,0"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <Border DockPanel.Dock="Top" Background="{StaticResource B.TintBlue}" CornerRadius="10" Padding="14,10" Margin="0,0,0,12">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="&#xE895;" Style="{StaticResource T.Icon}" Foreground="{StaticResource B.Blue}" Margin="0,0,10,0"/>
+                <TextBlock Text="{Binding StatusText}" Style="{StaticResource T.Caption}" Foreground="{StaticResource B.Blue}"/>
+            </StackPanel>
+        </Border>
+
+        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Message}" Style="{StaticResource T.Body2}" Foreground="{StaticResource B.Accent}" Margin="0,10,0,0" TextWrapping="Wrap"/>
+
+        <Border Style="{StaticResource Card}">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="Historial de versiones" Style="{StaticResource T.Title}" Margin="0,0,0,8"/>
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <ItemsControl ItemsSource="{Binding History}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource RowSep}">
+                                    <StackPanel Margin="0,4">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{Binding Title}" Style="{StaticResource T.Strong}"/>
+                                            <TextBlock Text="{Binding Date}" Style="{StaticResource T.Caption}" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                                            <c:Chip Text="La tuya" Tone="Info" Margin="10,0,0,0" Visibility="{Binding IsCurrent, Converter={StaticResource Vis}}"/>
+                                            <c:Chip Text="Nueva" Tone="Good" Margin="10,0,0,0" Visibility="{Binding IsNew, Converter={StaticResource Vis}}"/>
+                                        </StackPanel>
+                                        <TextBlock Text="{Binding Notes}" Style="{StaticResource T.Caption}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+    </DockPanel>
+</UserControl>

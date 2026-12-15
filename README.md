@@ -65,6 +65,16 @@ En 30 segundos recorre el camino de tus datos (PC → router → proveedor → i
 
 ![Diagnóstico](docs/screenshots/diagnostico.png)
 
+### 🔄 Actualizaciones
+Velkor revisa GitHub al abrirse y cada 6 horas. Si hay versión nueva te avisa, te enseña las novedades y la instala con un clic: comprueba que el archivo sea idéntico al publicado (SHA-256), guarda una copia de la versión anterior y se vuelve a abrir solo.
+
+![Actualizaciones](docs/screenshots/actualizaciones.png)
+
+### 👋 Guía de bienvenida
+La primera vez que abres Velkor, una guía de 5 pasos te explica qué hace y cómo usarlo (puedes empezar en Modo prueba). Se vuelve a ver desde Ajustes.
+
+<img src="docs/screenshots/guia1.png" width="480" alt="Guía"/>
+
 ### ⚙️ Y además
 | Sección | Qué hace |
 |---|---|
@@ -73,7 +83,7 @@ En 30 segundos recorre el camino de tus datos (PC → router → proveedor → i
 | **Limpieza** | Temporales, restos de actualizaciones y drivers viejos (solo archivos con más de 24 h) |
 | **Windows** | Telemetría, apps preinstaladas y ajustes del sistema, todo reversible |
 | **Red** | Ajustes de la tarjeta de red para juegos |
-| **Ajustes** | Iniciar con Windows, indicador, modo prueba, copias de seguridad y “Deshacer todo” |
+| **Ajustes** | Iniciar con Windows, indicador, modo prueba, copias de seguridad, “Deshacer todo” y la guía |
 
 <details>
 <summary>Más capturas</summary>
@@ -93,7 +103,7 @@ En 30 segundos recorre el camino de tus datos (PC → router → proveedor → i
 3. Windows puede avisar con “Windows protegió tu PC” porque el programa no está firmado: **Más información → Ejecutar de todas formas**.
 4. La primera vez, prueba con **Modo prueba** (Ajustes) para ver qué haría sin cambiar nada.
 
-No necesita instalar nada: el .exe lleva todo dentro (.NET incluido).
+No necesita instalar nada: el .exe lleva todo dentro (.NET incluido). Solo se abre un Velkor a la vez: si ya está abierto, te avisa y te muestra la ventana.
 
 ## Lo que Velkor no puede hacer (y nadie puede)
 

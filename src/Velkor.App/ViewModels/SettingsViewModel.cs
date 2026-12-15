@@ -201,4 +201,11 @@ public sealed partial class SettingsViewModel : ObservableObject
         Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{file}\""))?.Dispose();
         Message = "Informe guardado en el Escritorio.";
     }
+
+    [RelayCommand]
+    private void ShowGuide()
+    {
+        new Views.GuideWindow(new GuideViewModel(_main.Services)) { Owner = Application.Current.MainWindow }.ShowDialog();
+        _main.ResetViews();
+    }
 }

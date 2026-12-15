@@ -43,6 +43,8 @@
             </DockPanel>
         </Border>
 
+        <TextBlock Text="Elige un plan y pulsa “Poner ahora y mantener” para que Windows lo use ya. Si no pulsas nada, el Modo Juego sube la energía solo mientras juegas."
+                   Style="{StaticResource T.Caption}" TextWrapping="Wrap" Margin="0,0,0,8"/>
         <UniformGrid Columns="3" Margin="0,0,-12,16">
             <RadioButton Style="{StaticResource PlanCard}" GroupName="plan" IsChecked="{Binding IsNormal}">
                 <StackPanel>
@@ -69,7 +71,7 @@
         </UniformGrid>
 
         <DockPanel>
-            <Button DockPanel.Dock="Right" Style="{StaticResource Btn.Primary}" Content="Mantener hasta que yo lo detenga" Command="{Binding KeepOnCommand}"/>
+            <Button DockPanel.Dock="Right" Style="{StaticResource Btn.Primary}" Content="Poner ahora y mantener" Command="{Binding KeepOnCommand}"/>
             <Border Background="{StaticResource B.TintWarn}" CornerRadius="10" Padding="12,8" Margin="0,0,14,0" HorizontalAlignment="Left"
                     Visibility="{Binding HasBattery, Converter={StaticResource Vis}}">
                 <TextBlock Text="Estás en un portátil: los planes potentes gastan más batería y calientan más." Style="{StaticResource T.Caption}" Foreground="{StaticResource B.Warn}"/>

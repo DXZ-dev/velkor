@@ -75,6 +75,7 @@ public sealed class AppServices : IDisposable
 
     public DnsManager DnsMgr { get; }
     public AdBlocker AdBlock { get; }
+    public Updater Updates { get; } = new();
 
     /// <summary>Punto de restauración (como mucho uno al día, nada en modo prueba).</summary>
     public IBackupService Backup { get; }
@@ -105,6 +106,7 @@ public sealed class AppServices : IDisposable
         _ = Monitor.RunAsync(PingTarget, _cts.Token);
 
         _ = Task.Run(() => DnsMgr.RunAutoAsync(_cts.Token)); // fuera de la ventana: netsh no la congela
+        _ = Task.Run(() => CheckUpdatesLoopAsync(_cts.Token));
 
         _ = Task.Run(() =>
         {
@@ -161,6 +163,18 @@ public sealed class AppServices : IDisposable
         }
         var best = RegionPicker.Closest(measured);
         lock (_regions) _regions[game.Id] = best is null ? null : new RegionTarget(best.Name, best.Address);
+    }
+
+    /// <summary>Al minuto de abrir y luego cada 6 horas: ¿hay versión nueva en GitHub?</summary>
+    private async Task CheckUpdatesLoopAsync(CancellationToken ct)
+    {
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(30), ct);
+            using var timer = new PeriodicTimer(TimeSpan.FromHours(6));
+            do { await Updates.CheckAsync(ct); } while (await timer.WaitForNextTickAsync(ct));
+        }
+        catch (OperationCanceledException) { }
     }
 
     public GameModeSettings CurrentGameSettings => SettingsResolver.For(Settings, Running.Current?.Game.Id);

@@ -23,6 +23,7 @@
             <DataTemplate DataType="{x:Type vm:DnsViewModel}"><v:DnsView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:RedViewModel}"><v:RedView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:BloqueadorViewModel}"><v:BloqueadorView/></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:ActualizacionesViewModel}"><v:ActualizacionesView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:RendimientoViewModel}"><v:RendimientoView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:WindowsViewModel}"><v:WindowsView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:LimpiezaViewModel}"><v:LimpiezaView/></DataTemplate>

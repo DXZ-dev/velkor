@@ -29,6 +29,18 @@ internal static class DebugScreenshot
                 ov.Close();
                 continue;
             }
+            if (key.StartsWith("guia", StringComparison.Ordinal))
+            {
+                var gvm = new GuideViewModel(vm.Services);
+                var g = new GuideWindow(gvm) { Owner = window };
+                g.Show();
+                int pages = int.TryParse(key[4..], out var n) ? n : 1;
+                for (int i = 1; i < pages; i++) gvm.NextCommand.Execute(null);
+                await Task.Delay(600);
+                Save(g, Path.Combine(folder, key + ".png"));
+                g.Close();
+                continue;
+            }
             vm.Navigate(key);
             if (vm.CurrentView is DiagnosticoViewModel d) await d.RunCommand.ExecuteAsync(null);
             await Task.Delay(wait);

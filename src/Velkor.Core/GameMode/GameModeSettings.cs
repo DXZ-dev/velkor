@@ -60,7 +60,8 @@ public sealed record AppPrefs(
     string? AdBlockUpstream = null,
     List<string>? AdBlockAllowed = null,
     List<string>? AdBlockLists = null,
-    List<string>? AdBlockBlocked = null)
+    List<string>? AdBlockBlocked = null,
+    bool GuideSeen = false)
 {
     public static readonly AppPrefs Default = new();
 }

@@ -12,6 +12,7 @@ public partial class App : Application
     private AppServices? _services;
     private TrayIcon? _tray;
     private static Mutex? _single;
+    private static Mutex? _singleLocal;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -35,12 +36,18 @@ public partial class App : Application
 #endif
         if (!shotMode)
         {
-            _single = new Mutex(true, "Velkor.SingleInstance", out bool first);
-            if (!first)
+            // Uno solo en toda la PC (también con varias sesiones de Windows). El nombre local es el de versiones anteriores.
+            _single = new Mutex(true, @"Global\Velkor.SingleInstance", out bool first);
+            _singleLocal = new Mutex(true, "Velkor.SingleInstance", out bool firstLocal);
+            if (!first || !firstLocal)
             {
-                // Velkor ya está abierto (quizá en la bandeja): se le pide que enseñe su ventana en vez de no hacer nada.
-                try { using var show = EventWaitHandle.OpenExisting(ShowEventName); show.Set(); }
+                bool shown = false;
+                try { using var show = EventWaitHandle.OpenExisting(ShowEventName); shown = show.Set(); }
                 catch (Exception ex) when (ex is WaitHandleCannotBeOpenedException or UnauthorizedAccessException or IOException) { }
+                MessageBox.Show(shown
+                        ? "Velkor ya está abierto. Te muestro la ventana que ya tienes abierta (también puede estar junto al reloj, en la bandeja)."
+                        : "Velkor ya está abierto en esta PC. Búscalo junto al reloj, en la bandeja, o ciérralo antes de abrir otra versión.",
+                    "Velkor ya está abierto", MessageBoxButton.OK, MessageBoxImage.Information);
                 Shutdown(); return;
             }
             ListenForShowRequests();
@@ -64,15 +71,28 @@ public partial class App : Application
         _tray = new TrayIcon(window, main, ExitApp);
         _overlay = new OverlayManager(_services, (t, m) => _tray?.Notify(t, m));
         _overlay.Refresh();
+        Version? announced = null;
+        _services.Updates.Changed += () => Dispatcher.BeginInvoke(() =>
+        {
+            if (_services.Updates.Available is { } u && u.Version != announced)
+            {
+                announced = u.Version;
+                _tray?.Notify("Hay una versión nueva de Velkor", $"Velkor {u.Version.ToString(3)} está lista. Ábrela en Actualizaciones.");
+            }
+        });
         bool minimized = e.Args.Contains("--minimized");
         if (!minimized) window.Show();
+        // Primera vez: guía de bienvenida (se puede volver a ver en Ajustes).
+        if (!minimized && !shotMode && !_services.Settings.P.GuideSeen)
+            window.Dispatcher.BeginInvoke(() => new Views.GuideWindow(new ViewModels.GuideViewModel(_services)) { Owner = window }.ShowDialog(),
+                System.Windows.Threading.DispatcherPriority.ApplicationIdle);
 #if DEBUG
         int shot = Array.IndexOf(e.Args, "--screenshot");
         if (shot >= 0 && shot + 1 < e.Args.Length) _ = DebugScreenshot.RunAsync(window, main, e.Args[shot + 1], ExitApp);
 #endif
     }
 
-    private const string ShowEventName = "Velkor.ShowWindow";
+    private const string ShowEventName = @"Global\Velkor.ShowWindow";
     private static EventWaitHandle? _showEvent;
 
     /// <summary>Otro Velkor que se abra avisa por este evento y aquí se muestra la ventana.</summary>
